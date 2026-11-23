@@ -4,10 +4,10 @@ from pydantic import PostgresDsn
 
 class DatabaseConfig(BaseModel):
     url: PostgresDsn
-    echo: bool = False,
-    echo_pool: bool = False,
-    pool_size: int = 50,
-    max_overflow: int = 10,
+    echo: bool = False
+    echo_pool: bool = False
+    pool_size: int = 50
+    max_overflow: int = 10
 
     naming_convention: dict[str, str] = {
         "ix": "ix_%(column_0_label)s",
@@ -20,6 +20,7 @@ class DatabaseConfig(BaseModel):
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file='.env',
+        env_nested_delimiter='__',
         case_sensitive=False,
     )
     db: DatabaseConfig
