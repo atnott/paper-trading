@@ -16,16 +16,16 @@ services:
       timeout: 5s
       retries: 5
 
-  catalog-service:
+  src:
     build:
-      context: ./catalog-service
+      context: ./src
       dockerfile: Dockerfile
     ports:
       - '8000:8000'
     environment:
       DB__URL: ${DB__URL}
     volumes:
-      - ./catalog-service/app:/app/app
+      - ./src/app:/app/app
     depends_on:
       pg:
         condition: service_healthy
