@@ -4,6 +4,8 @@ import bcrypt
 
 from functools import cached_property
 
+import asyncio
+
 from jwt.exceptions import ExpiredSignatureError, InvalidTokenError
 
 from app.core.config import settings
@@ -65,21 +67,25 @@ class AuthHelper:
             raise TokenInvalidError('Could not validate token')
 
     @staticmethod
-    def hash_password(
-        password: str
-    ) -> str:
+    def _hash_password_sync(password: str) -> str:
         salt = bcrypt.gensalt()
         pwd_bytes: bytes = password.encode('utf-8')
         return bcrypt.hashpw(pwd_bytes, salt).decode('utf-8')
 
     @staticmethod
-    def validate_password(
+    async def hash_password(
+        password: str
+    ) -> str:
+        return await asyncio.to_thread(AuthHelper._hash_password_sync, password)
+
+    @staticmethod
+    async def validate_password(
         password: str,
         hashed_password: str,
     ) -> bool:
-        return bcrypt.checkpw(
+        return await asyncio.to_thread(bcrypt.checkpw,
             password=password.encode('utf-8'),
-            hashed_password=hashed_password.encode('utf-8')
+            hashed_password=hashed_password.encode('utf-8'),
         )
 
 auth_helper = AuthHelper()

@@ -25,7 +25,7 @@ class AuthService:
 
     async def register_user(self, user: UserCreateSchema) -> TokenSchema:
 
-        hashed_password = auth_helper.hash_password(user.password)
+        hashed_password = await auth_helper.hash_password(user.password)
 
         created_user = await self.user_service.create_user(
             email=user.email,
@@ -38,10 +38,10 @@ class AuthService:
         user: UserOrm = await self.user_service.get_by_email(user_data.email)
         
         if user is None:
-            auth_helper.validate_password(user_data.password, DUMMY_HASH)
+            await auth_helper.validate_password(user_data.password, DUMMY_HASH)
             raise UnauthedUserError("Неверный email или пароль")
 
-        if not auth_helper.validate_password(user_data.password, user.hashed_password):
+        if not await auth_helper.validate_password(user_data.password, user.hashed_password):
             raise UnauthedUserError("Неверный email или пароль")
 
         if not user.is_active:
