@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Request
 from contextlib import asynccontextmanager
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.routing import JSONResponse
+from fastapi.responses import JSONResponse
 
 from app.core.database import db_helper
 from app.core.exceptions import DomainError
@@ -31,5 +31,11 @@ app.add_middleware(
 )
 
 @app.exception_handler(DomainError)
-async def on_domain_error(_: Request, exc: DomainError):
-    return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+async def domain_error_handler(request: Request, exc: DomainError) -> JSONResponse:
+    headers = {"WWW-Authenticate": "Bearer"} if exc.status_code == 401 else None
+
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": exc.detail},
+        headers=headers,
+    )
