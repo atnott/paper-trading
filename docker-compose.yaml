@@ -22,10 +22,13 @@ services:
       dockerfile: Dockerfile
     ports:
       - '8000:8000'
-    environment:
-      DB__URL: ${DB__URL}
     volumes:
       - ./src/app:/app/app
+      - ./certs:/run/secrets:ro
+    environment:
+      DB__URL: ${DB__URL}
+      AUTH_JWT__PRIVATE_KEY_PATH: /run/secrets/jwt-private.pem
+      AUTH_JWT__PUBLIC_KEY_PATH: /run/secrets/jwt-public.pem
     depends_on:
       pg:
         condition: service_healthy
