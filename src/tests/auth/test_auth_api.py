@@ -1,0 +1,116 @@
+from datetime import timedelta
+from httpx import AsyncClient
+
+import asyncio
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.users.models import UserOrm
+from app.core.security import auth_helper
+
+REGISTER_URL = '/api/v1/auth/register'
+LOGIN_URL = '/api/v1/auth/login'
+ME_URL = "/api/v1/users/me"
+
+async def test_register_success(client: AsyncClient):
+    payload = {
+        'email': 'atnott@ya.com',
+        'password': 'qwertyuio',
+    }
+
+    response = await client.post(REGISTER_URL, json=payload)
+
+    assert response.status_code == 201
+    data = response.json()
+    assert 'access_token' in data
+    assert data['token_type'].lower() == 'bearer'
+
+
+async def test_register_duplicate_email(client: AsyncClient):
+    payload = {
+        'email': 'duplicate@ya.com',
+        'password': 'qwertyuio',
+    }
+
+    first_response = await client.post(REGISTER_URL, json=payload)
+    assert first_response.status_code == 201
+
+    second_response = await client.post(REGISTER_URL, json=payload)
+    assert second_response.status_code == 409
+
+
+async def test_login_success(client: AsyncClient):
+    payload = {
+        'email': 'anton@ya.com',
+        'password': 'qwertyuio',
+    }
+    await client.post(REGISTER_URL, json=payload)
+    response = await client.post(LOGIN_URL, json=payload)
+
+    assert response.status_code == 200
+    data = response.json()
+    assert 'access_token' in data
+
+async def test_login_invalid_credentials_same_detail(client: AsyncClient):
+    payload = {
+        'email': 'email@l.cm',
+        'password': 'password'
+    }
+    await client.post(REGISTER_URL, json=payload)
+
+    wrong_password_response = await client.post(
+        url=LOGIN_URL, 
+        json={
+            'email': 'email@l.cm',
+            'password': 'fnekrnvlvkrmr'
+        }
+    )
+
+    unknown_email_response = await client.post(
+        url=LOGIN_URL, 
+        json={
+            'email': 'unknown@l.cm',
+            'password': 'password'
+        }
+    )
+
+    assert wrong_password_response.status_code == 401
+    assert unknown_email_response.status_code == 401
+    assert wrong_password_response.json()['detail'] == unknown_email_response.json()['detail']
+
+
+async def test_register_race_condition(client: AsyncClient, db_session: AsyncSession):
+    payload = {
+        'email': 'race@example.com',
+        'password': 'password'
+    }
+
+    responses = await asyncio.gather(
+        client.post(REGISTER_URL, json=payload),
+        client.post(REGISTER_URL, json=payload),
+    )
+
+    statuses = sorted(r.status_code for r in responses)
+    assert statuses == [201, 409]
+    assert await db_session.scalar(select(func.count()).select_from(UserOrm)) == 1
+
+
+async def test_expired_token_returns_401(client: AsyncClient):
+    expired_token = auth_helper.encode_jwt(
+        payload={
+            "sub": "00000000-0000-0000-0000-000000000000",
+            "email": "expired@example.com",
+            "role": "user",
+        },
+        expire_timedelta=timedelta(seconds=-1),
+    )
+
+    response = await client.get(
+        ME_URL,
+        headers={"Authorization": f"Bearer {expired_token}"},
+    )
+
+    assert response.status_code == 401
+    assert response.headers.get("www-authenticate") == "Bearer"
+
