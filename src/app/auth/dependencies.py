@@ -1,5 +1,6 @@
 
 from typing import Annotated
+from uuid import UUID
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
@@ -27,11 +28,12 @@ async def get_current_user(
 
     payload = auth_helper.decode_jwt(credentials.credentials)
 
-    email: str | None = payload.get("email")
-    if email is None:
-        raise TokenInvalidError("В токене отсутствует email")
+    sub = payload.get("sub")
+    if payload.get("type") != "access" or not sub:
+        raise TokenInvalidError()
+    user = await user_service.get_by_id(UUID(sub))
 
-    user = await user_service.get_by_email(email)
+    # user = await user_service.get_by_email(email)
     if user is None:
         raise UnauthedUserError("Пользователь не найден")
 
