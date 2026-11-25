@@ -1,11 +1,32 @@
 
+from pydantic import EmailStr
 from .repositories import UserRepository
 from .schemas import UserReadSchema
+from app.core.exceptions import UserAlreadyExistsError
 
 class UserService:
     def __init__(self, repo: UserRepository) -> None:
         self.repo = repo
 
     async def get_users(self) -> list[UserReadSchema]:
-        products = await self.repo.get_all_users()
-        return [UserReadSchema.model_validate(p) for p in products]
+        users = await self.repo.get_all_users()
+        return [UserReadSchema.model_validate(u) for u in users]
+
+    async def create_user(self, email: EmailStr, hashed_password: str) -> UserReadSchema:
+        
+        if await self.get_by_email(email) is not None:
+            raise UserAlreadyExistsError('incorrect email')
+        
+        created_user = await self.repo.create_user(
+            email=str(email),
+            hashed_password=hashed_password,
+        )
+        return UserReadSchema.model_validate(created_user)
+
+    async def get_by_email(self, email: EmailStr):
+        user = await self.repo.get_by_email(email=email)
+
+        if user is None:
+            return None
+
+        return UserReadSchema.model_validate(user)

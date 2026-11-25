@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 
 from .dependencies import UserServiceDep
-from .schemas import UserReadSchema
+from .schemas import UserCreateSchema, UserReadSchema
 
 router = APIRouter(prefix='/users')
 
