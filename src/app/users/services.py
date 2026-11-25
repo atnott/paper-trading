@@ -2,6 +2,8 @@
 from pydantic import EmailStr
 from sqlalchemy.exc import IntegrityError
 
+from app.users.models import UserOrm
+
 from .repositories import UserRepository
 from .schemas import UserReadSchema
 from app.core.exceptions import UserAlreadyExistsError
@@ -29,10 +31,10 @@ class UserService:
 
         return UserReadSchema.model_validate(created_user)
 
-    async def get_by_email(self, email: EmailStr):
+    async def get_by_email(self, email: EmailStr) -> UserOrm | None:
         user = await self.repo.get_by_email(email=email)
 
         if user is None:
             return None
 
-        return UserReadSchema.model_validate(user)
+        return user
