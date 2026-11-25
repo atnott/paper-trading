@@ -1,3 +1,4 @@
+from uuid import UUID
 from pydantic import EmailStr
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import (
@@ -23,3 +24,7 @@ class UserRepository:
         self.session.add(user)
         await self.session.flush()
         return user
+
+    async def get_by_id(self, id: UUID) -> UserOrm | None:
+        stmt = select(UserOrm).where(UserOrm.id == id)
+        return await self.session.scalar(stmt)
