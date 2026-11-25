@@ -2,6 +2,8 @@ from datetime import timedelta, datetime, timezone
 import jwt
 import bcrypt
 
+from functools import cached_property
+
 from jwt.exceptions import ExpiredSignatureError, InvalidTokenError
 
 from app.core.config import settings
@@ -12,10 +14,16 @@ from app.core.exceptions import (
 
 class AuthHelper:
     def __init__(self) -> None:
-        self.private_key: str = settings.auth_jwt.private_key_path.read_text()
         self.algorithm: str = settings.auth_jwt.algorithm
         self.expire_minutes: int = settings.auth_jwt.access_token_expire_minutes
-        self.public_key: str = settings.auth_jwt.public_key_path.read_text()
+
+    @cached_property
+    def private_key(self) -> str:
+        return settings.auth_jwt.private_key_path.read_text()
+
+    @cached_property
+    def public_key(self) -> str:
+        return settings.auth_jwt.public_key_path.read_text()
 
     def encode_jwt(
         self,
