@@ -4,42 +4,47 @@ from .schemas import TokenSchema, UserAuthSchema
 
 from app.core.security import auth_helper
 
-from app.core.exceptions import UnauthedUserError, UserInactiveError
+from app.core.exceptions import InvalidCredentialsError, UnauthedUserError
 
 from app.users.services import UserService
-from app.all_models import UserOrm
+from app.users.models import UserOrm
+
+DUMMY_HASH = "$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW"
 
 class AuthService:
     def __init__(self, user_service: UserService):
         self.user_service = user_service
 
-    async def register_user(self, user: UserCreateSchema) -> UserReadSchema:
+    def _create_token_for_user(self, user: UserOrm) -> TokenSchema:
+        jwt_payload = {
+            "sub": str(user.id),
+            'type': 'access'
+        }
+        access_token = auth_helper.encode_jwt(payload=jwt_payload)
+        return TokenSchema(access_token=access_token)
+
+    async def register_user(self, user: UserCreateSchema) -> TokenSchema:
 
         hashed_password = auth_helper.hash_password(user.password)
 
-        return await self.user_service.create_user(
+        created_user = await self.user_service.create_user(
             email=user.email,
             hashed_password=hashed_password,
         )
 
+        return self._create_token_for_user(created_user)
+
     async def login(self, user_data: UserAuthSchema) -> TokenSchema:
         user: UserOrm = await self.user_service.get_by_email(user_data.email)
         
-        if user is None or not auth_helper.validate_password(
-            user_data.password,
-            user.hashed_password,
-        ):
+        if user is None:
+            auth_helper.validate_password(user_data.password, DUMMY_HASH)
+            raise UnauthedUserError("Неверный email или пароль")
+
+        if not auth_helper.validate_password(user_data.password, user.hashed_password):
             raise UnauthedUserError("Неверный email или пароль")
 
         if not user.is_active:
-            raise UserInactiveError("Пользователь заблокирован")
+            raise InvalidCredentialsError
 
-        jwt_payload = {
-            'sub': str(user.id),
-            'email': str(user.email),
-            'role': str(user.role),
-        }
-
-        access_token = auth_helper.encode_jwt(payload=jwt_payload)
-
-        return TokenSchema(access_token=access_token)
+        return self._create_token_for_user(user)
