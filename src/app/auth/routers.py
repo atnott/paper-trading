@@ -7,11 +7,11 @@ from .dependencies import AuthServiceDep
 
 router = APIRouter(prefix='/auth')
 
-@router.post('/register', status_code=status.HTTP_201_CREATED, response_model=UserReadSchema)
+@router.post('/register', status_code=status.HTTP_201_CREATED, response_model=TokenSchema)
 async def create_user(
     auth_service: AuthServiceDep,
     user_data: UserCreateSchema,
-) -> UserReadSchema:
+) -> TokenSchema:
     return await auth_service.register_user(user_data)
 
 @router.post('/login')
