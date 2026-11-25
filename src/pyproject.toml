@@ -13,4 +13,5 @@ dependencies = [
     "sqlalchemy[asyncio]>=2.1.9",
     "uvicorn>=0.54.0",
     "bcrypt>=5.0.0",
+    "pyjwt>=2.15.1",
 ]
