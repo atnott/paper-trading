@@ -27,7 +27,7 @@ services:
     volumes:
       - pg_data:/var/lib/test_pg_data
 
-  src:
+  api:
     build:
       context: ./src
       dockerfile: Dockerfile
@@ -43,6 +43,11 @@ services:
     depends_on:
       pg:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
 
 volumes:
   pg_data:

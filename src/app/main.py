@@ -39,3 +39,7 @@ async def domain_error_handler(request: Request, exc: DomainError) -> JSONRespon
         content={"detail": exc.detail},
         headers=headers,
     )
+
+@app.get("/health")
+async def health():
+    return {"status": "ok"}
