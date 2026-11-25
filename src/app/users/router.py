@@ -9,5 +9,5 @@ router = APIRouter(prefix='/users')
 async def get_all_users(
     service: UserServiceDep,
 ) -> list[UserReadSchema]:
-    result = await service.get_all_products()
+    result = await service.get_users()
     return result
