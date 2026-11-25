@@ -21,3 +21,10 @@ class UserAlreadyExistsError(DomainError):
 class InvalidCredentialsError(DomainError):
     status_code = 401
     detail = "Неверный email или пароль"
+
+class UnauthedUserError(InvalidCredentialsError):
+    detail = "Пользователь не зарегистрирован"
+
+class UserInactiveError(DomainError):
+    status_code = 403
+    detail = 'Пользователь деактивирован'
