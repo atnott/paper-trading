@@ -1,11 +1,39 @@
 
+from uuid import UUID
+from pydantic import EmailStr
+from sqlalchemy.exc import IntegrityError
+
+from app.users.models import UserOrm
+
 from .repositories import UserRepository
 from .schemas import UserReadSchema
+from app.core.exceptions import UserAlreadyExistsError
 
 class UserService:
     def __init__(self, repo: UserRepository) -> None:
         self.repo = repo
 
-    async def get_all_products(self) -> list[UserReadSchema]:
-        products = await self.repo.get_all_products()
-        return [UserReadSchema.model_validate(p) for p in products]
+    async def get_users(self) -> list[UserReadSchema]:
+        users = await self.repo.get_all_users()
+        return [UserReadSchema.model_validate(u) for u in users]
+
+    async def create_user(self, email: EmailStr, hashed_password: str) -> UserOrm:
+        
+        if await self.get_by_email(email) is not None:
+            raise UserAlreadyExistsError('incorrect email')
+        
+        try:
+            created_user = await self.repo.create_user(
+                email=str(email),
+                hashed_password=hashed_password,
+            )
+        except IntegrityError:
+            raise UserAlreadyExistsError()
+
+        return created_user
+
+    async def get_by_email(self, email: EmailStr) -> UserOrm | None:
+        return await self.repo.get_by_email(email=email)
+
+    async def get_by_id(self, id: UUID) -> UserOrm | None:
+        return await self.repo.get_by_id(id=id)

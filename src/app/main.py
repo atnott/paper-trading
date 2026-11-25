@@ -1,10 +1,14 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from contextlib import asynccontextmanager
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.core.database import db_helper
+from app.core.exceptions import DomainError
 from .users.router import router as user_router
 from app.core.config import settings
+
+from app.auth.routers import router as auth_router
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
@@ -16,6 +20,7 @@ app = FastAPI(
     lifespan=lifespan
 )
 app.include_router(user_router, prefix='/api/v1')
+app.include_router(auth_router, prefix='/api/v1')
 
 app.add_middleware(
     CORSMiddleware,
@@ -24,3 +29,13 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+@app.exception_handler(DomainError)
+async def domain_error_handler(request: Request, exc: DomainError) -> JSONResponse:
+    headers = {"WWW-Authenticate": "Bearer"} if exc.status_code == 401 else None
+
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": exc.detail},
+        headers=headers,
+    )

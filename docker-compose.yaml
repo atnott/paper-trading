@@ -16,16 +16,30 @@ services:
       timeout: 5s
       retries: 5
 
+  test-db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: trading_test
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+    ports:
+      - '5433:5432'
+    volumes:
+      - pg_data:/var/lib/test_pg_data
+
   src:
     build:
       context: ./src
       dockerfile: Dockerfile
     ports:
       - '8000:8000'
-    environment:
-      DB__URL: ${DB__URL}
     volumes:
       - ./src/app:/app/app
+      - ./src/app/certs:/run/secrets:ro
+    environment:
+      DB__URL: ${DB__URL}
+      AUTH_JWT__PRIVATE_KEY_PATH: /run/secrets/jwt-private.pem
+      AUTH_JWT__PUBLIC_KEY_PATH: /run/secrets/jwt-public.pem
     depends_on:
       pg:
         condition: service_healthy
