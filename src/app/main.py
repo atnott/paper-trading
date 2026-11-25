@@ -1,8 +1,10 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from contextlib import asynccontextmanager
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.routing import JSONResponse
 
 from app.core.database import db_helper
+from app.core.exceptions import DomainError
 from .users.router import router as user_router
 from app.core.config import settings
 
@@ -27,3 +29,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+@app.exception_handler(DomainError)
+async def on_domain_error(_: Request, exc: DomainError):
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})

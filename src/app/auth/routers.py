@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, status
 
 from app.users.schemas import UserCreateSchema, UserReadSchema
 
@@ -6,7 +6,7 @@ from .dependencies import AuthServiceDep
 
 router = APIRouter(prefix='/auth')
 
-@router.post('/register')
+@router.post('/register', status_code=status.HTTP_201_CREATED, response_model=UserReadSchema)
 async def create_user(
     auth_service: AuthServiceDep,
     user_data: UserCreateSchema,

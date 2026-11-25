@@ -14,11 +14,7 @@ class AuthService:
 
         hashed_password = auth_helper.hash_password(user.password)
 
-        try:
-            return await self.user_service.create_user(
-                email=user.email,
-                hashed_password=hashed_password,
-            )
-
-        except Exception as e:
-            raise InvalidCredentialsError(f'Неверный email или пароль: {e}')
+        return await self.user_service.create_user(
+            email=user.email,
+            hashed_password=hashed_password,
+        )
