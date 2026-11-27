@@ -4,7 +4,7 @@ from .schemas import TokenSchema, UserAuthSchema
 
 from app.core.security import auth_helper
 
-from app.core.exceptions import InvalidCredentialsError, UnauthedUserError, UserInactiveError
+from app.core.exceptions import UnauthedUserError, UserInactiveError
 
 from app.users.services import UserService
 from app.users.models import UserOrm
