@@ -150,9 +150,11 @@ async def test_rate_limiter_isolated_by_ip(test_redis: Redis):
 async def test_rate_limiter_resets_after_window(test_redis: Redis):
     limiter = RateLimiter(test_redis)
 
-    assert await limiter.is_limited('10.0.0.5', '/login', max_requests=1, window_seconds=1) is False
-    assert await limiter.is_limited('10.0.0.5', '/login', max_requests=1, window_seconds=1) is True
+    endpoint = settings.redis.endpoint.register.api
+
+    assert await limiter.is_limited('10.0.0.5', endpoint, max_requests=1, window_seconds=1) is False
+    assert await limiter.is_limited('10.0.0.5', endpoint, max_requests=1, window_seconds=1) is True
 
     await asyncio.sleep(1.05)
 
-    assert await limiter.is_limited('10.0.0.5', '/login', max_requests=1, window_seconds=1) is False
+    assert await limiter.is_limited('10.0.0.5', endpoint, max_requests=1, window_seconds=1) is False
