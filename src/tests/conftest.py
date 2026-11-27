@@ -1,11 +1,14 @@
 from typing import AsyncGenerator
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from app.core.security import auth_helper
+from app.users.schemas import UserRole
 import pytest_asyncio
 
 from sqlalchemy import text
 from httpx import AsyncClient, ASGITransport
 
-from app.all_models import BaseOrm
+from app.core.models import BaseOrm
+from app.users.models import UserOrm
 from app.main import app
 from app.core import db_helper
 
@@ -55,3 +58,44 @@ async def client(db_engine, session_factory):
         tables = ", ".join(table.name for table in BaseOrm.metadata.tables.values())
         if tables:
             await conn.execute(text(f'truncate {tables} restart identity cascade'))
+
+
+@pytest_asyncio.fixture
+async def create_user(db_session: AsyncSession):
+    async def _create_user(
+        email: str = "user@example.com",
+        password: str = "password123",
+        role: UserRole = UserRole.user,
+        is_active: bool = True,
+
+    ):
+        hashed_pwd = await auth_helper.hash_password(password)
+        user = UserOrm(
+            email=email,
+            hashed_password=hashed_pwd,
+            role = role,
+            is_active = is_active,
+        )
+
+        db_session.add(user)
+        await db_session.commit()
+
+        token = auth_helper.encode_jwt({"sub": str(user.id), "type": "access"})
+        return {
+            "user": user,
+            "email": email,
+            "password": password,
+            "token": token,
+            "headers": {"Authorization": f"Bearer {token}"},
+        }
+
+    return _create_user
+
+
+@pytest_asyncio.fixture
+async def user_auth(create_user) -> dict:
+    return await create_user(email="user@example.com", role=UserRole.user)
+
+@pytest_asyncio.fixture
+async def admin_auth(create_user) -> dict:
+    return await create_user(email="admin@example.com", role=UserRole.admin)
