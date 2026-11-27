@@ -6,8 +6,8 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.users.dependencies import UserServiceDep
 from app.auth.services import AuthService
-from app.users.schemas import UserReadSchema
-from app.core.exceptions import TokenInvalidError, UnauthedUserError, UserInactiveError
+from app.users.schemas import UserReadSchema, UserRole
+from app.core.exceptions import ForbiddenException, TokenInvalidError, UnauthedUserError, UserInactiveError
 from app.core.security import auth_helper
 
 def get_auth_service(
@@ -44,3 +44,12 @@ async def get_current_user(
     return UserReadSchema.model_validate(user)
 
 CurrentUserDep = Annotated[UserReadSchema, Depends(get_current_user)]
+
+def require_roles(*allowed_roles: UserRole):
+    async def checker_role(current_user: CurrentUserDep) -> UserReadSchema:
+        if current_user.role not in allowed_roles:
+            raise ForbiddenException()
+        return current_user
+    return checker_role
+
+AdminUserDep = Annotated[UserReadSchema, Depends(require_roles(UserRole.admin))]

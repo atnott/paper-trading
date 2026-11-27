@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.auth.dependencies import CurrentUserDep
+from app.auth.dependencies import AdminUserDep, CurrentUserDep
 
 from .dependencies import UserServiceDep
 from .schemas import UserReadSchema
@@ -9,10 +9,10 @@ router = APIRouter(prefix='/users')
 
 @router.get('', response_model=list[UserReadSchema])
 async def get_all_users(
-    current_user: CurrentUserDep,
+    current_user: AdminUserDep,
     service: UserServiceDep,
 ) -> list[UserReadSchema]:
-    result = await service.get_users(current_user=current_user)
+    result = await service.get_users()
     return result
 
 @router.get('/me')

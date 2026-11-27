@@ -13,11 +13,9 @@ class UserService:
     def __init__(self, repo: UserRepository) -> None:
         self.repo = repo
 
-    async def get_users(self, current_user: UserReadSchema) -> list[UserReadSchema]:
-        if current_user.role == UserRole.admin:
-            users = await self.repo.get_all_users()
-            return [UserReadSchema.model_validate(u) for u in users]
-        raise ForbiddenException()
+    async def get_users(self) -> list[UserReadSchema]:
+        users = await self.repo.get_all_users()
+        return [UserReadSchema.model_validate(u) for u in users]
 
     async def create_user(self, email: EmailStr, hashed_password: str) -> UserOrm:
         
