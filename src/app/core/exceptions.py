@@ -42,3 +42,8 @@ class UserInactiveError(DomainError):
 class UserAlreadyExistsError(DomainError):
     status_code = 409
     detail = "Пользователь с таким email уже существует"
+
+
+class RateLimitError(DomainError):
+    status_code = 429
+    detail = "Превышен лимит запросов"
