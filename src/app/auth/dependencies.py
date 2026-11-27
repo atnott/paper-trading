@@ -31,9 +31,10 @@ async def get_current_user(
     sub = payload.get("sub")
     if payload.get("type") != "access" or not sub:
         raise TokenInvalidError()
-    user = await user_service.get_by_id(UUID(sub))
+    
+    id = user_service.get_id_by_sub(sub)
+    user = await user_service.get_by_id(id)
 
-    # user = await user_service.get_by_email(email)
     if user is None:
         raise UnauthedUserError("Пользователь не найден")
 

@@ -6,21 +6,23 @@ from sqlalchemy.exc import IntegrityError
 from app.users.models import UserOrm
 
 from .repositories import UserRepository
-from .schemas import UserReadSchema
-from app.core.exceptions import UserAlreadyExistsError
+from .schemas import UserReadSchema, UserRole
+from app.core.exceptions import ForbiddenException, TokenInvalidError, UserAlreadyExistsError
 
 class UserService:
     def __init__(self, repo: UserRepository) -> None:
         self.repo = repo
 
-    async def get_users(self) -> list[UserReadSchema]:
-        users = await self.repo.get_all_users()
-        return [UserReadSchema.model_validate(u) for u in users]
+    async def get_users(self, current_user: UserReadSchema) -> list[UserReadSchema]:
+        if current_user.role == UserRole.admin:
+            users = await self.repo.get_all_users()
+            return [UserReadSchema.model_validate(u) for u in users]
+        raise ForbiddenException()
 
     async def create_user(self, email: EmailStr, hashed_password: str) -> UserOrm:
         
         if await self.get_by_email(email) is not None:
-            raise UserAlreadyExistsError('incorrect email')
+            raise UserAlreadyExistsError()
         
         try:
             created_user = await self.repo.create_user(
@@ -37,3 +39,9 @@ class UserService:
 
     async def get_by_id(self, id: UUID) -> UserOrm | None:
         return await self.repo.get_by_id(id=id)
+
+    def get_id_by_sub(self, sub: str):
+        try:
+            return UUID(sub)
+        except ValueError:
+            raise TokenInvalidError()
