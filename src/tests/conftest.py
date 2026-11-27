@@ -1,8 +1,10 @@
 from typing import AsyncGenerator
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from app.core.redis import RateLimiter, get_rate_limiter
 from app.core.security import auth_helper
 from app.users.schemas import UserRole
 import pytest_asyncio
+from redis.asyncio import Redis
 
 from sqlalchemy import text
 from httpx import AsyncClient, ASGITransport
@@ -10,13 +12,14 @@ from httpx import AsyncClient, ASGITransport
 from app.core.models import BaseOrm
 from app.users.models import UserOrm
 from app.main import app
-from app.core import db_helper
+from app.core import db_helper, settings
 
-TEST_URL = "postgresql+asyncpg://user:password@localhost:5433/trading_test"
+TEST_DB_URL = settings.test_db.url
+TEST_REDIS_URL = settings.test_redis.url
 
 @pytest_asyncio.fixture(scope="session")
 async def db_engine():
-    engine = create_async_engine(url=TEST_URL)
+    engine = create_async_engine(url=str(TEST_DB_URL))
     async with engine.begin() as conn:
         await conn.run_sync(BaseOrm.metadata.drop_all)
         await conn.run_sync(BaseOrm.metadata.create_all)
@@ -35,20 +38,33 @@ async def session_factory(db_engine):
 
 @pytest_asyncio.fixture
 async def db_session(session_factory) -> AsyncGenerator[AsyncSession, None]:
-        async with session_factory() as session:
-            async with session.begin():
-                yield session
+    async with session_factory() as session:
+        yield session
 
 
 @pytest_asyncio.fixture
-async def client(db_engine, session_factory):
+async def test_redis() -> AsyncGenerator[Redis, None]:
+    client = Redis.from_url(url=str(TEST_REDIS_URL), decode_responses=True)
+    await client.flushdb()
+    yield client
+    await client.flushdb()
+    await client.aclose()
+
+
+@pytest_asyncio.fixture
+async def client(db_engine, session_factory, test_redis: Redis):
 
     async def override_session_getter() -> AsyncGenerator[AsyncSession, None]:
         async with session_factory() as session:
             async with session.begin():
                 yield session
 
+    def override_get_rate_limiter() -> RateLimiter:
+        return RateLimiter(test_redis)
+
     app.dependency_overrides[db_helper.session_getter] = override_session_getter
+    app.dependency_overrides[get_rate_limiter] = override_get_rate_limiter
+
     async with AsyncClient(transport=ASGITransport(app=app), base_url='http://test') as client:
         yield client
 
