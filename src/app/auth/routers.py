@@ -1,9 +1,10 @@
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Depends, status
 
-from app.users.schemas import UserCreateSchema, UserReadSchema
+from app.core import settings
+from app.users.schemas import UserCreateSchema
 from app.auth.schemas import TokenSchema, UserAuthSchema
 
-from .dependencies import AuthServiceDep
+from .dependencies import AuthServiceDep, rate_limiter_factory
 
 router = APIRouter(prefix='/auth')
 
@@ -14,7 +15,11 @@ async def create_user(
 ) -> TokenSchema:
     return await auth_service.register_user(user_data)
 
-@router.post('/login')
+@router.post('/login', dependencies=[Depends(rate_limiter_factory(
+    endpoint=settings.redis.endpoint.login.api,
+    max_requests=settings.redis.endpoint.login.max_requests_for_redis,
+    window_seconds=settings.redis.endpoint.login.window_seconds_for_redis,
+))])
 async def login(
     auth_service: AuthServiceDep,
     user_data: UserAuthSchema,

@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 
 from app.core.database import db_helper
 from app.core.exceptions import DomainError
+from app.core.redis import get_redis
 from .users.router import router as user_router
 from app.core.config import settings
 
@@ -12,9 +13,12 @@ from app.auth.routers import router as auth_router
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    redis = get_redis()
+    
     yield
 
     await db_helper.dispose()
+    await redis.aclose()
 
 app = FastAPI(
     lifespan=lifespan
