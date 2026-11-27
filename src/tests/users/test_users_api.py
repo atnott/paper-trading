@@ -37,7 +37,7 @@ async def test_get_users_forbidden_for_regular_user(client: AsyncClient, user_au
     assert response.status_code == 403
 
 
-async def test_get_users_forbidden_for_admin_user(
+async def test_get_users_allowed_for_admin(
     client: AsyncClient, 
     admin_auth: dict,
 ):
