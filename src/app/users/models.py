@@ -6,7 +6,13 @@ from sqlalchemy.orm import (
     mapped_column,
 )
 from app.core.models import BaseOrm
-from app.users.schemas import UserRole
+from enum import StrEnum
+
+
+class UserRole(StrEnum):
+    user = 'user'
+    admin = 'admin'
+
 
 class UserOrm(BaseOrm):
     __tablename__ = 'users'

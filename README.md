@@ -7,15 +7,7 @@
 ## Запуск
 
 ```bash
-cp .env.example .env
-
-# ключи для подписи JWT (в git не хранятся)
-mkdir -p src/app/certs
-openssl genrsa -out src/app/certs/jwt-private.pem 2048
-openssl rsa -in src/app/certs/jwt-private.pem -pubout -out src/app/certs/jwt-public.pem
-
-docker compose up -d --build
-docker compose exec api uv run alembic upgrade head
+make run
 ```
 
 API: http://localhost:8000/docs
@@ -23,8 +15,7 @@ API: http://localhost:8000/docs
 ## Тесты
 
 ```bash
-docker compose up -d test-db
-cd src && uv sync && uv run pytest
+make test
 ```
 
 Отдельная БД `trading_test` (порт 5433), таблицы очищаются после каждого теста.

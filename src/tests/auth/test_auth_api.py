@@ -3,9 +3,13 @@ from httpx import AsyncClient
 
 import asyncio
 
+from redis.asyncio import Redis
+
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
+from app.core.redis import RateLimiter
 from app.users.models import UserOrm
 from app.core.security import auth_helper
 
@@ -114,3 +118,43 @@ async def test_expired_token_returns_401(client: AsyncClient):
     assert response.status_code == 401
     assert response.headers.get("www-authenticate") == "Bearer"
 
+
+async def test_login_rate_limit_exceeded(client: AsyncClient):
+    max_requests = settings.redis.endpoint.login.max_requests_for_redis
+
+    payload = {
+        'email': 'bruteforce@example.com',
+        'password': 'wrongpassword',
+    }
+
+    for _ in range(max_requests):
+        response = await client.post(LOGIN_URL, json=payload)
+        assert response.status_code == 401
+
+    blocked_response = await client.post(LOGIN_URL, json=payload)
+    assert blocked_response.status_code == 429
+
+
+async def test_rate_limiter_isolated_by_ip(test_redis: Redis):
+    limiter = RateLimiter(test_redis)
+
+    endpoint = settings.redis.endpoint.login.api
+
+    for _ in range(2):
+        assert await limiter.is_limited('10.0.0.1', endpoint, max_requests=2, window_seconds=60) is False
+
+    assert await limiter.is_limited('10.0.0.1', endpoint, max_requests=2, window_seconds=60) is True
+    assert await limiter.is_limited('10.0.0.2', endpoint, max_requests=2, window_seconds=60) is False
+
+
+async def test_rate_limiter_resets_after_window(test_redis: Redis):
+    limiter = RateLimiter(test_redis)
+
+    endpoint = settings.redis.endpoint.register.api
+
+    assert await limiter.is_limited('10.0.0.5', endpoint, max_requests=1, window_seconds=1) is False
+    assert await limiter.is_limited('10.0.0.5', endpoint, max_requests=1, window_seconds=1) is True
+
+    await asyncio.sleep(1.05)
+
+    assert await limiter.is_limited('10.0.0.5', endpoint, max_requests=1, window_seconds=1) is False
