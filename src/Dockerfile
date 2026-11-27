@@ -11,6 +11,6 @@ RUN uv sync --frozen --no-install-project --no-dev
 
 COPY . .
 
-RUN uv sync --frozen
+RUN uv sync --frozen --no-dev
 
-CMD ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+CMD ["uv", "run", "--no-sync", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
