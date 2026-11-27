@@ -26,6 +26,7 @@ services:
       - ./src/alembic:/app/alembic
     environment:
       DB__URL: ${DB__URL}
+      REDIS__URL: ${REDIS__URL}
     depends_on:
       pg: {condition: service_healthy}
     restart: 'no'
@@ -38,6 +39,11 @@ services:
       POSTGRES_PASSWORD: password
     ports:
       - '5433:5432'
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d trading_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   api:
     build:
@@ -50,6 +56,7 @@ services:
       - ./src/app/certs:/run/secrets:ro
     environment:
       DB__URL: ${DB__URL}
+      REDIS__URL: ${REDIS__URL}
       AUTH_JWT__PRIVATE_KEY_PATH: /run/secrets/jwt-private.pem
       AUTH_JWT__PUBLIC_KEY_PATH: /run/secrets/jwt-public.pem
     depends_on:
@@ -57,11 +64,33 @@ services:
         {condition: service_healthy}
       migrate:
         {condition: service_completed_successfully}
+      redis:
+        {condition: service_healthy}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 10s
       timeout: 3s
       retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - '6379:6379'
+    environment:
+      REDIS__URL: ${REDIS__URL}
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    
+  redis-insight:
+    image: redis/redisinsight:latest
+    restart: always
+    depends_on:
+      - redis
+    ports:
+      - '5540:5540'
 
 volumes:
   pg_data:
