@@ -43,8 +43,13 @@ class LoginConfig(BaseModel):
     max_requests_for_redis: int = 5
 
 
+class RegisterConfig(LoginConfig):
+    api: str = '/register'
+
+
 class EndpointConfig(BaseModel):
     login: LoginConfig = LoginConfig()
+    register: RegisterConfig = RegisterConfig()
 
 
 class RedisConfig(BaseModel):
