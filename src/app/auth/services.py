@@ -4,7 +4,7 @@ from .schemas import TokenSchema, UserAuthSchema
 
 from app.core.security import auth_helper
 
-from app.core.exceptions import InvalidCredentialsError, UnauthedUserError
+from app.core.exceptions import InvalidCredentialsError, UnauthedUserError, UserInactiveError
 
 from app.users.services import UserService
 from app.users.models import UserOrm
@@ -35,16 +35,16 @@ class AuthService:
         return self._create_token_for_user(created_user)
 
     async def login(self, user_data: UserAuthSchema) -> TokenSchema:
-        user: UserOrm = await self.user_service.get_by_email(user_data.email)
+        user: UserOrm | None = await self.user_service.get_by_email(user_data.email)
         
         if user is None:
             await auth_helper.validate_password(user_data.password, DUMMY_HASH)
-            raise UnauthedUserError("Неверный email или пароль")
+            raise UnauthedUserError()
 
         if not await auth_helper.validate_password(user_data.password, user.hashed_password):
-            raise UnauthedUserError("Неверный email или пароль")
+            raise UnauthedUserError()
 
         if not user.is_active:
-            raise InvalidCredentialsError
+            raise UserInactiveError()
 
         return self._create_token_for_user(user)
