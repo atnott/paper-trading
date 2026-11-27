@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, RedisDsn
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import PostgresDsn
 
@@ -33,9 +33,34 @@ class DatabaseConfig(BaseModel):
         "pk": "pk_%(table_name)s",
     }
 
+
+class TestDatabaseConfig(DatabaseConfig):
+    pass
+
+class LoginConfig(BaseModel):
+    api: str = '/login'
+    window_seconds_for_redis: int = 60
+    max_requests_for_redis: int = 5
+
+
+class EndpointConfig(BaseModel):
+    login: LoginConfig = LoginConfig()
+
+
+class RedisConfig(BaseModel):
+    url: RedisDsn
+    cache_ttl_seconds: int = 300
+    key: str = 'rate_limiter'
+    endpoint: EndpointConfig = EndpointConfig()
+
+
+class TestRedisConfig(RedisConfig):
+    pass
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file='.env',
+        env_file=BASE_DIR.parent.parent / '.env',
         env_nested_delimiter='__',
         case_sensitive=False,
         extra='ignore',
@@ -43,5 +68,8 @@ class Settings(BaseSettings):
     db: DatabaseConfig
     cors: CorsConfig = CorsConfig()
     auth_jwt: AuthJWT = AuthJWT()
+    redis: RedisConfig
+    test_db: TestDatabaseConfig = TestDatabaseConfig(url="postgresql+asyncpg://user:password@localhost:5433/trading_test")
+    test_redis: TestRedisConfig = TestRedisConfig(url="redis://localhost:6379/1")
 
 settings = Settings()
