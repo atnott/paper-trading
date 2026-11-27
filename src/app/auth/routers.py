@@ -8,7 +8,15 @@ from .dependencies import AuthServiceDep, rate_limiter_factory
 
 router = APIRouter(prefix='/auth')
 
-@router.post('/register', status_code=status.HTTP_201_CREATED, response_model=TokenSchema)
+@router.post('/register', 
+    status_code=status.HTTP_201_CREATED, 
+    response_model=TokenSchema,
+    dependencies=[Depends(rate_limiter_factory(
+        endpoint=settings.redis.endpoint.register.api,
+        max_requests=settings.redis.endpoint.register.max_requests_for_redis,
+        window_seconds=settings.redis.endpoint.register.window_seconds_for_redis,
+    ))]
+)
 async def create_user(
     auth_service: AuthServiceDep,
     user_data: UserCreateSchema,
