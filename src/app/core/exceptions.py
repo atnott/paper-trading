@@ -13,6 +13,11 @@ class AuthError(DomainError):
     detail = "Не авторизован"
 
 
+class ForbiddenException(DomainError):
+    status_code = 403
+    detail = "Не хватает прав для выполнения"
+
+
 class TokenExpiredError(AuthError):
     detail = "Срок действия токена истёк"
 
