@@ -1,15 +1,12 @@
 from datetime import datetime
-from enum import StrEnum
+
 from sqlalchemy import DateTime, String, func, Enum
 from sqlalchemy.orm import (
     Mapped, 
     mapped_column,
 )
 from app.core.models import BaseOrm
-
-class UserRole(StrEnum):
-    user = 'user'
-    admin = 'admin'
+from app.users.schemas import UserRole
 
 class UserOrm(BaseOrm):
     __tablename__ = 'users'

@@ -1,6 +1,11 @@
 from datetime import datetime
 from uuid import UUID
+from enum import StrEnum
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+class UserRole(StrEnum):
+    user = 'user'
+    admin = 'admin'
 
 class UserCreateSchema(BaseModel):
 
@@ -10,5 +15,6 @@ class UserCreateSchema(BaseModel):
 class UserReadSchema(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID
+    role: UserRole
     email: EmailStr
     created_at: datetime
