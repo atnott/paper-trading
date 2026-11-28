@@ -7,7 +7,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
-      - '5432:5432'
+      - '127.0.0.1:5432:5432'
     volumes:
       - pg_data:/var/lib/postgresql
     healthcheck:
@@ -54,6 +54,7 @@ services:
     volumes:
       - ./src/app:/app/app
       - ./src/app/certs:/run/secrets:ro
+      - ./frontend:/app/frontend:ro
     environment:
       DB__URL: ${DB__URL}
       REDIS__URL: ${REDIS__URL}
@@ -75,7 +76,7 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - '6379:6379'
+      - '127.0.0.1:6379:6379'
     environment:
       REDIS__URL: ${REDIS__URL}
     healthcheck:
