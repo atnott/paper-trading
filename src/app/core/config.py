@@ -71,6 +71,7 @@ class Settings(BaseSettings):
         extra='ignore',
     )
     db: DatabaseConfig
+    log_level: str = 'INFO'
     cors: CorsConfig = CorsConfig()
     auth_jwt: AuthJWT = AuthJWT()
     redis: RedisConfig
