@@ -1,3 +1,4 @@
+import logging
 
 from app.users.schemas import UserCreateSchema, UserReadSchema
 from .schemas import TokenSchema, UserAuthSchema
@@ -8,6 +9,8 @@ from app.core.exceptions import UnauthedUserError, UserInactiveError
 
 from app.users.services import UserService
 from app.users.models import UserOrm
+
+logger = logging.getLogger(__name__)
 
 DUMMY_HASH = "$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW"
 
@@ -32,6 +35,7 @@ class AuthService:
             hashed_password=hashed_password,
         )
 
+        logger.info('Зарегистрирован новый пользователь: %s (id=%s)', created_user.email, created_user.id)
         return self._create_token_for_user(created_user)
 
     async def login(self, user_data: UserAuthSchema) -> TokenSchema:
@@ -47,4 +51,5 @@ class AuthService:
         if not user.is_active:
             raise UserInactiveError()
 
+        logger.info('Успешный вход пользователя: %s (id=%s)', user.email, user.id)
         return self._create_token_for_user(user)
