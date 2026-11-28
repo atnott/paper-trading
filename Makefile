@@ -19,10 +19,13 @@ down:
 	docker compose down
 
 test:
-	docker compose up -d --wait test-db redis
+	docker compose --profile test up -d --wait test-db redis
 	cd src && uv run pytest
 
 clean:
 	docker compose down -v
+
+logs:
+	docker compose logs -f api
 
 run: certs build up test

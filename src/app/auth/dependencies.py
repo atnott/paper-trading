@@ -1,4 +1,4 @@
-
+import logging
 from typing import Annotated
 from fastapi import Request
 from fastapi import Depends
@@ -12,6 +12,8 @@ from app.core.exceptions import ForbiddenException, RateLimitError, TokenInvalid
 from app.core.security import auth_helper
 
 from app.users.models import UserRole
+
+logger = logging.getLogger(__name__)
 
 def get_auth_service(
     user_service: UserServiceDep,
