@@ -33,7 +33,7 @@ async def db_engine():
 
 @pytest_asyncio.fixture
 async def session_factory(db_engine):
-    return async_sessionmaker(bind=db_engine, expire_on_commit=False)
+    return async_sessionmaker(bind=db_engine, expire_on_commit=False, autoflush=False)
 
 
 @pytest_asyncio.fixture
