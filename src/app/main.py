@@ -3,6 +3,9 @@ from contextlib import asynccontextmanager
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from pathlib import Path
+from fastapi import staticfiles
+
 from app.core.database import db_helper
 from app.core.exceptions import DomainError
 from app.core.redis import get_redis
@@ -47,3 +50,7 @@ async def domain_error_handler(request: Request, exc: DomainError) -> JSONRespon
 @app.get("/health")
 async def health():
     return {"status": "ok"}
+
+FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+if FRONTEND_DIR.exists():
+    app.mount("/", staticfiles.StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
