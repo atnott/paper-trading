@@ -58,3 +58,21 @@ jobs:
       - run: uv run alembic check
       - run: uv run ruff check .
       - run: uv run pytest -q
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          script: |
+            set -e
+            cd /opt/trading
+            git pull --ff-only
+            docker-compose up -d --build
+            sleep 10
+            curl -fsS http://localhost/health
