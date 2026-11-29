@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: trading_test
+          POSTGRES_USER: user
+          POSTGRES_PASSWORD: password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U user -d trading_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+    env:
+      DB__URL: postgresql+asyncpg://user:password@localhost:5432/trading_test
+      TEST_DB__URL: postgresql+asyncpg://user:password@localhost:5432/trading_test
+      REDIS__URL: redis://localhost:6379/0
+      TEST_REDIS__URL: redis://localhost:6379/1
+
+    defaults:
+      run:
+        working-directory: ./src
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          python-version: '3.12'
+
+      - run: uv sync --frozen
+
+      - name: JWT keys
+        run: |
+          mkdir -p app/certs
+          openssl genrsa -out app/certs/jwt-private.pem 2048
+          openssl rsa -in app/certs/jwt-private.pem -pubout -out app/certs/jwt-public.pem
+
+      - run: uv run alembic upgrade head
+      - run: uv run alembic check
+      - run: uv run ruff check .
+      - run: uv run pytest -q
