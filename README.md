@@ -1,41 +1,128 @@
 # Paper Trading
 
-Тренажёр биржевой торговли: виртуальный баланс, рыночные ордера, PnL. Без реальных денег.
+![CI](https://github.com/atnott/paper-trading/actions/workflows/ci.yml/badge.svg)
 
-**Стек:** FastAPI · SQLAlchemy 2 · PostgreSQL · Alembic · PyJWT · bcrypt · pytest · Docker · uv
+Тренажёр биржевой торговли на виртуальном балансе — без реальных денег.
 
-## Запуск
+**Текущая стадия:** готова инфраструктура и вертикальный срез авторизации
+(регистрация, JWT, роли, rate limiting, тесты, деплой). Домен в разработке
+
+**Демо:** http://45.15.146.72/ · [API docs](http://45.15.146.72/docs)
+
+## Стек
+
+FastAPI · SQLAlchemy 2 (async) · PostgreSQL · Alembic · Redis · PyJWT (RS256) · bcrypt
+pytest · Docker Compose · nginx · GitHub Actions · uv · ruff
+
+## Что реализовано
+
+- Регистрация и логин, JWT на RS256
+- Роли `user` / `admin`, защита ручек через зависимости
+- Rate limiting на Redis: sliding window, 5 запросов в минуту на IP для `/auth/login` и `/auth/register`
+- Защита от перебора
+- 14 интеграционных тестов, включая гонку параллельных регистраций
+- CI/CD на VPS по пушу в `main`
+
+## Быстрый старт
 
 ```bash
-make run
+cp .env.example .env
+make certs          # ключи для подписи JWT
+make up             # nginx + api + pg + redis + миграции
 ```
 
-API: http://localhost:8000/docs
+- Фронт: http://localhost/
+- Swagger: http://localhost/docs
+- Health: http://localhost/health
 
-## Тесты
+Логи: `make logs`. Остановить: `make down`.
+
+### Тесты
 
 ```bash
+cd src && uv sync && cd ..
 make test
 ```
 
-Отдельная БД `trading_test` (порт 5433), таблицы очищаются после каждого теста.
+Поднимается отдельная БД `trading_test` (порт 5433) и Redis DB 1.
+Таблицы очищаются после каждого теста, прод-данные не затрагиваются.
 
-## Структура
+### Полезные команды
+
+| Команда | Что делает |
+|---|---|
+| `make run` | ключи → сборка → запуск → линт → тесты |
+| `make lint` / `make format` | ruff check / check --fix + format |
+| `make logs` | логи api |
+| `make down` | остановить контейнеры |
+| `make destroy` | остановить и удалить тома вместе с БД |
+
+## Переменные окружения
+
+| Переменная | Назначение |
+|---|---|
+| `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` | параметры контейнера PostgreSQL |
+| `DB__URL` | DSN приложения (внутри compose хост `pg`) |
+| `REDIS__URL` | DSN Redis |
+| `TEST_DB__URL` / `TEST_REDIS__URL` | отдельные БД для тестов |
+| `AUTH_JWT__PRIVATE_KEY_PATH` / `..._PUBLIC_KEY_PATH` | пути к ключам, в compose монтируются в `/run/secrets` |
+| `LOG_LEVEL` | уровень логирования, по умолчанию `INFO` |
+
+## Архитектура
+
+Модуль = вертикальный срез, а не слой:
 
 ```
 src/app/
-  core/     config, db, security, exceptions
-  users/    models, schemas, repository, service, router
-  auth/     регистрация, логин, get_current_user
+  core/      config, database, security, redis, exceptions, logging, models
+  users/     models, schemas, repositories, services, router, dependencies
+  auth/      routers, services, schemas, dependencies
+  main.py    сборка роутеров, обработчики ошибок, lifespan
 ```
 
-Модуль = вертикальный срез: `router → service → repository`. Общая инфраструктура в `core`,
-схемы только на границе HTTP, транзакция — одна на запрос.
+- router → service → repository, роутер не видит сессию
+- одна транзакция на запрос: session.begin() в зависимости, repo/service только flush
+- схемы — на границе HTTP, внутри и между модулями ходят ORM
+- соседний модуль — только через его service
 
 ## API
 
-| Метод | Путь | Описание |
-|---|---|---|
-| POST | `/api/v1/auth/register` | регистрация, возвращает `access_token` |
-| POST | `/api/v1/auth/login` | логин |
-| GET | `/api/v1/users/me` | текущий пользователь |
+| Метод | Путь | Доступ | Описание |
+|---|---|---|---|
+| POST | `/api/v1/auth/register` | все, rate limit | регистрация, возвращает `access_token` |
+| POST | `/api/v1/auth/login` | все, rate limit | логин |
+| GET | `/api/v1/users/me` | авторизован | текущий пользователь |
+| GET | `/api/v1/users` | admin | список пользователей |
+| GET | `/health` | все | liveness |
+
+Ошибки — единый контракт `{"detail": "..."}` с доменными статусами:
+401 (токен), 403 (роль / блокировка), 409 (email занят), 429 (лимит), 422 (валидация).
+
+## Инженерные решения
+
+Что и почему сделано именно так:
+
+- **bcrypt в `asyncio.to_thread`.** Хеширование при cost 12 занимает ~250 мс; синхронный вызов внутри `async def` блокировал бы event loop для всех запросов.
+- **Rate limit — sliding window на Redis sorted set.** `ZREMRANGEBYSCORE` + `ZCARD` + `ZADD` + `EXPIRE` в одном pipeline, поэтому проверка и учёт атомарны.
+- **Одинаковый ответ на неверный email и неверный пароль** + прогон bcrypt против фиктивного хеша, когда пользователя нет, иначе время ответа выдаёт существование аккаунта.
+- **`sub` в JWT, а не email.** Email изменяемый: при переиспользовании адреса старый токен авторизовал бы нового владельца.
+- **`IntegrityError` → 409.** Уникальный индекс защищает целостность, но check-then-insert не атомарен; гонка двух регистраций ловится на flush внутри запроса, где её ещё можно превратить в 409.
+- **`--proxy-headers` в uvicorn.** За nginx `request.client.host` — это адрес прокси; без этого все клиенты схлопнулись бы в один ключ rate limit.
+
+
+## CI/CD
+
+`.github/workflows/ci.yml`:
+
+- **test** — сервисы PostgreSQL и Redis, генерация JWT-ключей, `alembic upgrade head`, `alembic check` (расхождение моделей и миграций), `ruff check`, `pytest`
+- **deploy** — только на push в `main` и только после зелёного test: SSH на сервер, `git pull`, пересборка compose, проверка `/health`
+
+
+## Ограничения
+
+Чего пока нет:
+
+- Домен трейдинга не реализован — сейчас это сервис авторизации с инфраструктурой
+- Access-токен живёт 15 минут и хранится в `localStorage`; refresh-токенов и отзыва нет
+- Демо работает по HTTP: TLS появится вместе с доменом
+- Тесты строят схему из моделей (`create_all`); расхождение с миграциями ловит `alembic check` в CI, а не сами тесты
