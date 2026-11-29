@@ -1,11 +1,7 @@
 import logging
 from fastapi import FastAPI, Request
 from contextlib import asynccontextmanager
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-
-from pathlib import Path
-from fastapi import staticfiles
 
 from app.core.database import db_helper
 from app.core.exceptions import DomainError
@@ -33,14 +29,6 @@ app = FastAPI(
 )
 app.include_router(user_router, prefix='/api/v1')
 app.include_router(auth_router, prefix='/api/v1')
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.cors.origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 @app.exception_handler(DomainError)
 async def domain_error_handler(request: Request, exc: DomainError) -> JSONResponse:
@@ -75,7 +63,3 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
 @app.get("/health")
 async def health():
     return {"status": "ok"}
-
-FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
-if FRONTEND_DIR.exists():
-    app.mount("/", staticfiles.StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
