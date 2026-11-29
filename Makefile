@@ -1,4 +1,4 @@
-.PHONY: build up down certs test clean run
+.PHONY: build up down certs test clean run lint format
 
 certs:
 	mkdir -p src/app/certs
@@ -16,7 +16,10 @@ up:
 	docker compose up -d
 
 down:
-	docker compose down
+	docker compose --profile test down --remove-orphans
+
+destroy:
+	docker compose --profile test down -v
 
 test:
 	docker compose --profile test up -d --wait test-db redis
@@ -28,4 +31,10 @@ clean:
 logs:
 	docker compose logs -f api
 
-run: certs build up test
+lint:
+	cd src && uv run ruff check .
+
+format:
+	cd src && uv run ruff check --fix . && uv run ruff format .
+
+run: certs build up lint test
