@@ -5,9 +5,10 @@ from app.auth.dependencies import AdminUserDep, CurrentUserDep
 from .dependencies import UserServiceDep
 from .schemas import UserReadSchema
 
-router = APIRouter(prefix='/users')
+router = APIRouter(prefix="/users")
 
-@router.get('', response_model=list[UserReadSchema])
+
+@router.get("", response_model=list[UserReadSchema])
 async def get_all_users(
     current_user: AdminUserDep,
     service: UserServiceDep,
@@ -15,7 +16,8 @@ async def get_all_users(
     result = await service.get_users()
     return result
 
-@router.get('/me')
+
+@router.get("/me")
 async def get_me(
     current_user: CurrentUserDep,
 ) -> UserReadSchema:

@@ -1,6 +1,6 @@
 __all__ = (
-    'BaseOrm',
-    'UserOrm',
+    "BaseOrm",
+    "UserOrm",
 )
 
 from app.core.models import BaseOrm

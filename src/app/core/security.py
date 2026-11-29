@@ -1,11 +1,9 @@
-from datetime import timedelta, datetime, timezone
-import jwt
-import bcrypt
-
+import asyncio
+from datetime import UTC, datetime, timedelta
 from functools import cached_property
 
-import asyncio
-
+import bcrypt
+import jwt
 from jwt.exceptions import ExpiredSignatureError, InvalidTokenError
 
 from app.core.config import settings
@@ -13,6 +11,7 @@ from app.core.exceptions import (
     TokenExpiredError,
     TokenInvalidError,
 )
+
 
 class AuthHelper:
     def __init__(self) -> None:
@@ -33,7 +32,7 @@ class AuthHelper:
         expire_timedelta: timedelta | None = None,
     ) -> str:
         to_encode = payload.copy()
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         if expire_timedelta:
             expire = now + expire_timedelta
@@ -62,20 +61,18 @@ class AuthHelper:
                 algorithms=[self.algorithm],
             )
         except ExpiredSignatureError:
-            raise TokenExpiredError('Token has expired')
+            raise TokenExpiredError("Token has expired")
         except InvalidTokenError:
-            raise TokenInvalidError('Could not validate token')
+            raise TokenInvalidError("Could not validate token")
 
     @staticmethod
     def _hash_password_sync(password: str) -> str:
         salt = bcrypt.gensalt()
-        pwd_bytes: bytes = password.encode('utf-8')
-        return bcrypt.hashpw(pwd_bytes, salt).decode('utf-8')
+        pwd_bytes: bytes = password.encode("utf-8")
+        return bcrypt.hashpw(pwd_bytes, salt).decode("utf-8")
 
     @staticmethod
-    async def hash_password(
-        password: str
-    ) -> str:
+    async def hash_password(password: str) -> str:
         return await asyncio.to_thread(AuthHelper._hash_password_sync, password)
 
     @staticmethod
@@ -83,9 +80,11 @@ class AuthHelper:
         password: str,
         hashed_password: str,
     ) -> bool:
-        return await asyncio.to_thread(bcrypt.checkpw,
-            password=password.encode('utf-8'),
-            hashed_password=hashed_password.encode('utf-8'),
+        return await asyncio.to_thread(
+            bcrypt.checkpw,
+            password=password.encode("utf-8"),
+            hashed_password=hashed_password.encode("utf-8"),
         )
+
 
 auth_helper = AuthHelper()

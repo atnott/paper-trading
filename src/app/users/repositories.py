@@ -1,10 +1,13 @@
 from uuid import UUID
+
 from pydantic import EmailStr
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import (
-    AsyncSession, 
+    AsyncSession,
 )
+
 from .models import UserOrm
+
 
 class UserRepository:
     def __init__(self, session: AsyncSession):

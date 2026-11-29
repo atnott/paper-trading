@@ -1,13 +1,14 @@
-
 from uuid import UUID
+
 from pydantic import EmailStr
 from sqlalchemy.exc import IntegrityError
 
+from app.core.exceptions import TokenInvalidError, UserAlreadyExistsError
 from app.users.models import UserOrm
 
 from .repositories import UserRepository
-from .schemas import UserReadSchema, UserRole
-from app.core.exceptions import ForbiddenException, TokenInvalidError, UserAlreadyExistsError
+from .schemas import UserReadSchema
+
 
 class UserService:
     def __init__(self, repo: UserRepository) -> None:
@@ -18,10 +19,10 @@ class UserService:
         return [UserReadSchema.model_validate(u) for u in users]
 
     async def create_user(self, email: EmailStr, hashed_password: str) -> UserOrm:
-        
+
         if await self.get_by_email(email) is not None:
             raise UserAlreadyExistsError()
-        
+
         try:
             created_user = await self.repo.create_user(
                 email=str(email),

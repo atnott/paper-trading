@@ -1,40 +1,39 @@
-from datetime import timedelta
-from httpx import AsyncClient
-
 import asyncio
+from datetime import timedelta
 
+from httpx import AsyncClient
 from redis.asyncio import Redis
-
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.redis import RateLimiter
-from app.users.models import UserOrm
 from app.core.security import auth_helper
+from app.users.models import UserOrm
 
-REGISTER_URL = '/api/v1/auth/register'
-LOGIN_URL = '/api/v1/auth/login'
+REGISTER_URL = "/api/v1/auth/register"
+LOGIN_URL = "/api/v1/auth/login"
 ME_URL = "/api/v1/users/me"
+
 
 async def test_register_success(client: AsyncClient):
     payload = {
-        'email': 'atnott@ya.com',
-        'password': 'qwertyuio',
+        "email": "atnott@ya.com",
+        "password": "qwertyuio",
     }
 
     response = await client.post(REGISTER_URL, json=payload)
 
     assert response.status_code == 201
     data = response.json()
-    assert 'access_token' in data
-    assert data['token_type'].lower() == 'bearer'
+    assert "access_token" in data
+    assert data["token_type"].lower() == "bearer"
 
 
 async def test_register_duplicate_email(client: AsyncClient):
     payload = {
-        'email': 'duplicate@ya.com',
-        'password': 'qwertyuio',
+        "email": "duplicate@ya.com",
+        "password": "qwertyuio",
     }
 
     first_response = await client.post(REGISTER_URL, json=payload)
@@ -46,49 +45,36 @@ async def test_register_duplicate_email(client: AsyncClient):
 
 async def test_login_success(client: AsyncClient):
     payload = {
-        'email': 'anton@ya.com',
-        'password': 'qwertyuio',
+        "email": "anton@ya.com",
+        "password": "qwertyuio",
     }
     await client.post(REGISTER_URL, json=payload)
     response = await client.post(LOGIN_URL, json=payload)
 
     assert response.status_code == 200
     data = response.json()
-    assert 'access_token' in data
+    assert "access_token" in data
+
 
 async def test_login_invalid_credentials_same_detail(client: AsyncClient):
-    payload = {
-        'email': 'email@l.cm',
-        'password': 'password'
-    }
+    payload = {"email": "email@l.cm", "password": "password"}
     await client.post(REGISTER_URL, json=payload)
 
     wrong_password_response = await client.post(
-        url=LOGIN_URL, 
-        json={
-            'email': 'email@l.cm',
-            'password': 'fnekrnvlvkrmr'
-        }
+        url=LOGIN_URL, json={"email": "email@l.cm", "password": "fnekrnvlvkrmr"}
     )
 
     unknown_email_response = await client.post(
-        url=LOGIN_URL, 
-        json={
-            'email': 'unknown@l.cm',
-            'password': 'password'
-        }
+        url=LOGIN_URL, json={"email": "unknown@l.cm", "password": "password"}
     )
 
     assert wrong_password_response.status_code == 401
     assert unknown_email_response.status_code == 401
-    assert wrong_password_response.json()['detail'] == unknown_email_response.json()['detail']
+    assert wrong_password_response.json()["detail"] == unknown_email_response.json()["detail"]
 
 
 async def test_register_race_condition(client: AsyncClient, db_session: AsyncSession):
-    payload = {
-        'email': 'race@example.com',
-        'password': 'password'
-    }
+    payload = {"email": "race@example.com", "password": "password"}
 
     responses = await asyncio.gather(
         client.post(REGISTER_URL, json=payload),
@@ -123,8 +109,8 @@ async def test_login_rate_limit_exceeded(client: AsyncClient):
     max_requests = settings.redis.endpoint.login.max_requests_for_redis
 
     payload = {
-        'email': 'bruteforce@example.com',
-        'password': 'wrongpassword',
+        "email": "bruteforce@example.com",
+        "password": "wrongpassword",
     }
 
     for _ in range(max_requests):
@@ -141,10 +127,15 @@ async def test_rate_limiter_isolated_by_ip(test_redis: Redis):
     endpoint = settings.redis.endpoint.login.api
 
     for _ in range(2):
-        assert await limiter.is_limited('10.0.0.1', endpoint, max_requests=2, window_seconds=60) is False
+        assert (
+            await limiter.is_limited("10.0.0.1", endpoint, max_requests=2, window_seconds=60)
+            is False
+        )
 
-    assert await limiter.is_limited('10.0.0.1', endpoint, max_requests=2, window_seconds=60) is True
-    assert await limiter.is_limited('10.0.0.2', endpoint, max_requests=2, window_seconds=60) is False
+    assert await limiter.is_limited("10.0.0.1", endpoint, max_requests=2, window_seconds=60) is True
+    assert (
+        await limiter.is_limited("10.0.0.2", endpoint, max_requests=2, window_seconds=60) is False
+    )
 
 
 async def test_rate_limiter_resets_after_window(test_redis: Redis):
@@ -152,9 +143,9 @@ async def test_rate_limiter_resets_after_window(test_redis: Redis):
 
     endpoint = settings.redis.endpoint.register.api
 
-    assert await limiter.is_limited('10.0.0.5', endpoint, max_requests=1, window_seconds=1) is False
-    assert await limiter.is_limited('10.0.0.5', endpoint, max_requests=1, window_seconds=1) is True
+    assert await limiter.is_limited("10.0.0.5", endpoint, max_requests=1, window_seconds=1) is False
+    assert await limiter.is_limited("10.0.0.5", endpoint, max_requests=1, window_seconds=1) is True
 
     await asyncio.sleep(1.05)
 
-    assert await limiter.is_limited('10.0.0.5', endpoint, max_requests=1, window_seconds=1) is False
+    assert await limiter.is_limited("10.0.0.5", endpoint, max_requests=1, window_seconds=1) is False

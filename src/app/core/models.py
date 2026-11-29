@@ -1,13 +1,10 @@
 from uuid import UUID, uuid4
 
-from sqlalchemy import MetaData, String, Uuid
-from sqlalchemy.orm import (
-    Mapped, 
-    mapped_column,
-    DeclarativeBase
-)
+from sqlalchemy import MetaData, Uuid
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from .config import settings
+
 
 class BaseOrm(DeclarativeBase):
     metadata = MetaData(naming_convention=settings.db.naming_convention)

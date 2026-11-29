@@ -1,11 +1,14 @@
-from typing import AsyncGenerator
+from collections.abc import AsyncGenerator
+
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
-    AsyncSession, 
-    create_async_engine, 
-    async_sessionmaker,  
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
 )
+
 from .config import settings
+
 
 class DatabaseHelper:
     def __init__(
@@ -30,14 +33,14 @@ class DatabaseHelper:
             autocommit=False,
             expire_on_commit=False,
         )
-        
+
     async def dispose(self):
         await self.engine.dispose()
 
     async def session_getter(self) -> AsyncGenerator[AsyncSession, None]:
-        async with self.session_factory() as session:
-            async with session.begin():
-                yield session
+        async with self.session_factory() as session, session.begin():
+            yield session
+
 
 db_helper = DatabaseHelper(
     url=str(settings.db.url),

@@ -1,7 +1,7 @@
 __all__ = (
-    'settings',
-    'db_helper',
-    'BaseOrm',
+    "BaseOrm",
+    "db_helper",
+    "settings",
 )
 
 from .config import settings

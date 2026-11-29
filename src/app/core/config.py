@@ -1,22 +1,24 @@
-from pydantic import BaseModel, RedisDsn
-from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import PostgresDsn
-
 from pathlib import Path
+
+from pydantic import BaseModel, PostgresDsn, RedisDsn
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).parent.parent
 
+
 class AuthJWT(BaseModel):
-    private_key_path: Path = BASE_DIR / 'certs' / 'jwt-private.pem'
-    public_key_path: Path = BASE_DIR / 'certs' / 'jwt-public.pem'
-    algorithm: str = 'RS256'
+    private_key_path: Path = BASE_DIR / "certs" / "jwt-private.pem"
+    public_key_path: Path = BASE_DIR / "certs" / "jwt-public.pem"
+    algorithm: str = "RS256"
     access_token_expire_minutes: int = 15
+
 
 class CorsConfig(BaseModel):
     origins: list[str] = [
-    "http://localhost",
-    "http://localhost:8080",
+        "http://localhost",
+        "http://localhost:8080",
     ]
+
 
 class DatabaseConfig(BaseModel):
     url: PostgresDsn
@@ -37,14 +39,15 @@ class DatabaseConfig(BaseModel):
 class TestDatabaseConfig(DatabaseConfig):
     pass
 
+
 class LoginConfig(BaseModel):
-    api: str = '/login'
+    api: str = "/login"
     window_seconds_for_redis: int = 60
     max_requests_for_redis: int = 5
 
 
 class RegisterConfig(LoginConfig):
-    api: str = '/register'
+    api: str = "/register"
 
 
 class EndpointConfig(BaseModel):
@@ -55,7 +58,7 @@ class EndpointConfig(BaseModel):
 class RedisConfig(BaseModel):
     url: RedisDsn
     cache_ttl_seconds: int = 300
-    key: str = 'rate_limiter'
+    key: str = "rate_limiter"
     endpoint: EndpointConfig = EndpointConfig()
 
 
@@ -65,17 +68,20 @@ class TestRedisConfig(RedisConfig):
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=BASE_DIR.parent.parent / '.env',
-        env_nested_delimiter='__',
+        env_file=BASE_DIR.parent.parent / ".env",
+        env_nested_delimiter="__",
         case_sensitive=False,
-        extra='ignore',
+        extra="ignore",
     )
     db: DatabaseConfig
-    log_level: str = 'INFO'
+    log_level: str = "INFO"
     cors: CorsConfig = CorsConfig()
     auth_jwt: AuthJWT = AuthJWT()
     redis: RedisConfig
-    test_db: TestDatabaseConfig = TestDatabaseConfig(url="postgresql+asyncpg://user:password@localhost:5433/trading_test")
+    test_db: TestDatabaseConfig = TestDatabaseConfig(
+        url="postgresql+asyncpg://user:password@localhost:5433/trading_test"
+    )
     test_redis: TestRedisConfig = TestRedisConfig(url="redis://localhost:6379/1")
+
 
 settings = Settings()

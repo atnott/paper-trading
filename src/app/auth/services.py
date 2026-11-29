@@ -1,28 +1,24 @@
 import logging
 
-from app.users.schemas import UserCreateSchema, UserReadSchema
-from .schemas import TokenSchema, UserAuthSchema
-
-from app.core.security import auth_helper
-
 from app.core.exceptions import UnauthedUserError, UserInactiveError
-
-from app.users.services import UserService
+from app.core.security import auth_helper
 from app.users.models import UserOrm
+from app.users.schemas import UserCreateSchema
+from app.users.services import UserService
+
+from .schemas import TokenSchema, UserAuthSchema
 
 logger = logging.getLogger(__name__)
 
 DUMMY_HASH = "$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW"
+
 
 class AuthService:
     def __init__(self, user_service: UserService):
         self.user_service = user_service
 
     def _create_token_for_user(self, user: UserOrm) -> TokenSchema:
-        jwt_payload = {
-            "sub": str(user.id),
-            'type': 'access'
-        }
+        jwt_payload = {"sub": str(user.id), "type": "access"}
         access_token = auth_helper.encode_jwt(payload=jwt_payload)
         return TokenSchema(access_token=access_token)
 
@@ -35,12 +31,14 @@ class AuthService:
             hashed_password=hashed_password,
         )
 
-        logger.info('Зарегистрирован новый пользователь: %s (id=%s)', created_user.email, created_user.id)
+        logger.info(
+            "Зарегистрирован новый пользователь: %s (id=%s)", created_user.email, created_user.id
+        )
         return self._create_token_for_user(created_user)
 
     async def login(self, user_data: UserAuthSchema) -> TokenSchema:
         user: UserOrm | None = await self.user_service.get_by_email(user_data.email)
-        
+
         if user is None:
             await auth_helper.validate_password(user_data.password, DUMMY_HASH)
             raise UnauthedUserError()
@@ -51,5 +49,5 @@ class AuthService:
         if not user.is_active:
             raise UserInactiveError()
 
-        logger.info('Успешный вход пользователя: %s (id=%s)', user.email, user.id)
+        logger.info("Успешный вход пользователя: %s (id=%s)", user.email, user.id)
         return self._create_token_for_user(user)

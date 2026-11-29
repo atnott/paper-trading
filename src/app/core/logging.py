@@ -1,9 +1,10 @@
 import logging
 import sys
 
-def setup_logging(log_level: str = 'INFO') -> None:
-    log_format = '%(asctime)s | %(levelname)-8s | %(name)s:%(lineno)d | %(message)s'
-    date_format = '%Y-%m-%d %H:%M:%S'
+
+def setup_logging(log_level: str = "INFO") -> None:
+    log_format = "%(asctime)s | %(levelname)-8s | %(name)s:%(lineno)d | %(message)s"
+    date_format = "%Y-%m-%d %H:%M:%S"
 
     formatter = logging.Formatter(fmt=log_format, datefmt=date_format)
 
