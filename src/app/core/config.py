@@ -79,7 +79,7 @@ class HttpClientConfig(BaseModel):
 
 
 class MarketConfig(BaseModel):
-    url: str = url: str = "https://okx.com"
+    url: str = "https://okx.com"
     # url: str = "https://www.okx.com/api/v5/market/tickers?instType=SPOT"
     ttl_for_cache: int = 5
 
