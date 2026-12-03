@@ -8,6 +8,7 @@ from app.auth.routers import router as auth_router
 from app.core.config import settings
 from app.core.database import db_helper
 from app.core.exceptions import DomainError
+from app.core.http_client import AsyncHTTPClient
 from app.core.logging import setup_logging
 from app.core.redis import get_redis
 
@@ -20,9 +21,13 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     redis = get_redis()
+    app.state.http_client = AsyncHTTPClient(
+        max_attempts=settings.http_client.max_attempts,
+    )
 
     yield
 
+    await app.state.http_client.close()
     await db_helper.dispose()
     await redis.aclose()
 
