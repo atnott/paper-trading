@@ -66,6 +66,24 @@ class TestRedisConfig(RedisConfig):
     pass
 
 
+class HttpClientConfig(BaseModel):
+    connect_timeout: float = 5.0
+    read_timeout: float = 3.0
+    write_timeout: float = 5.0
+    pool_timeout: float = 2.0
+    max_connections: int = 50
+    max_keepalive_connections: int = 20
+    keepalive_expiry: float = 30.0
+    max_attempts: int = 3
+    default_headers: dict | None = None
+
+
+class MarketConfig(BaseModel):
+    url: str = url: str = "https://okx.com"
+    # url: str = "https://www.okx.com/api/v5/market/tickers?instType=SPOT"
+    ttl_for_cache: int = 5
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=BASE_DIR.parent.parent / ".env",
@@ -82,6 +100,8 @@ class Settings(BaseSettings):
         url="postgresql+asyncpg://user:password@localhost:5433/trading_test"
     )
     test_redis: TestRedisConfig = TestRedisConfig(url="redis://localhost:6379/1")
+    http_client: HttpClientConfig = HttpClientConfig()
+    market: MarketConfig = MarketConfig()
 
 
 settings = Settings()
