@@ -1,7 +1,5 @@
 from collections.abc import AsyncGenerator
 
-from app.core.exceptions import ExternalServiceError
-from app.market.dependencies import get_okx_client
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from redis.asyncio import Redis
@@ -9,15 +7,18 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core import db_helper, settings
+from app.core.exceptions import ExternalServiceError
 from app.core.models import BaseOrm
 from app.core.redis import RateLimiter, get_rate_limiter, get_redis
 from app.core.security import auth_helper
 from app.main import app
+from app.market.dependencies import get_okx_client
 from app.users.models import UserOrm
 from app.users.schemas import UserRole
 
 TEST_DB_URL = settings.test_db.url
 TEST_REDIS_URL = settings.test_redis.url
+
 
 class FakeOkxClient:
     def __init__(self) -> None:
@@ -35,11 +36,13 @@ class FakeOkxClient:
             raise ExternalServiceError()
         return self.data
 
+
 @pytest_asyncio.fixture
 async def okx_client() -> FakeOkxClient:
     fake = FakeOkxClient()
     app.dependency_overrides[get_okx_client] = lambda: fake
     return fake
+
 
 @pytest_asyncio.fixture(scope="session")
 async def db_engine():
