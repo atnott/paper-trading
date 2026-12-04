@@ -4,13 +4,61 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Paper Trading</title>
-  <link rel="stylesheet" href="style.css"/>
+  <link rel="stylesheet" href="style.css?v=2" />
+  <script src="lightweight-charts.js"></script>
 </head>
 <body>
-  <main class="card">
-    <h1>Paper Trading</h1>
+  <header class="topbar">
+    <div class="logo">Paper Trading</div>
 
-    <section id="auth-section">
+    <div id="guest-controls" class="header-actions">
+      <button id="open-login-btn" type="button" class="btn-secondary">Sign In</button>
+      <button id="open-register-btn" type="button" class="btn-primary">Sign Up</button>
+    </div>
+
+    <div id="user-controls" class="header-actions hidden">
+      <span id="header-user-email" class="user-badge"></span>
+      <button id="logout-btn" type="button" class="btn-danger">Выйти</button>
+    </div>
+  </header>
+
+  <main class="terminal">
+    <section class="chart-panel">
+      <div class="chart-header">
+        <div class="pair-info">
+          <h2 id="active-symbol">BTC-USDT</h2>
+          <span id="active-price" class="price-tag">—</span>
+          <span id="active-change" class="change-tag">—</span>
+        </div>
+
+        <div class="timeframes" id="timeframe-buttons">
+          <button type="button" data-bar="1m">1m</button>
+          <button type="button" data-bar="5m">5m</button>
+          <button type="button" data-bar="15m">15m</button>
+          <button type="button" data-bar="1H" class="active">1H</button>
+          <button type="button" data-bar="4H">4H</button>
+          <button type="button" data-bar="1D">1D</button>
+        </div>
+      </div>
+
+      <div id="chart-container" class="chart-box"></div>
+    </section>
+
+    <aside class="markets-panel">
+      <div class="panel-title">Топ монет (USDT)</div>
+      <div id="tickers-list" class="tickers-list">
+        <div class="loading">Загрузка котировок...</div>
+      </div>
+    </aside>
+  </main>
+
+  <div id="auth-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title">Вход в аккаунт</h3>
+        <button id="close-modal-btn" type="button" class="close-btn">&times;</button>
+      </div>
+
       <form id="auth-form">
         <div class="field">
           <label for="email">Email</label>
@@ -22,25 +70,13 @@
           <input id="password" type="password" minlength="8" maxlength="72" placeholder="Минимум 8 символов" required />
         </div>
 
-        <div class="buttons">
-          <button type="submit" data-action="login" class="btn-primary">Войти</button>
-          <button type="submit" data-action="register" class="btn-secondary">Регистрация</button>
-        </div>
+        <button id="auth-submit-btn" type="submit" class="btn-primary full-width">Войти</button>
       </form>
-    </section>
 
-    <section id="profile-section" class="hidden">
-      <div class="info-row"><span>Email:</span> <strong id="user-email"></strong></div>
-      <div class="info-row"><span>Роль:</span> <strong id="user-role"></strong></div>
-      <div class="info-row"><span>ID:</span> <small id="user-id"></small></div>
-      <div class="info-row"><span>Создан:</span> <small id="user-created"></small></div>
+      <div id="error-box" class="error hidden"></div>
+    </div>
+  </div>
 
-      <button id="logout-btn" type="button" class="btn-danger">Выйти</button>
-    </section>
-
-    <div id="error-box" class="error hidden"></div>
-  </main>
-
-  <script src="app.js"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

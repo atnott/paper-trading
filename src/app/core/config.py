@@ -50,6 +50,27 @@ class RegisterConfig(LoginConfig):
     api: str = "/register"
 
 
+class CandlesConfig(BaseModel):
+    candle_ttl_by_bar: dict[str, int] = {
+        "1m": 5,
+        "5m": 10,
+        "15m": 15,
+        "1H": 30,
+        "4H": 60,
+        "1D": 120,
+    }
+    api: str = "/candles"
+    window_seconds_for_redis: int = 60
+    max_requests_for_redis: int = 60
+
+
+class TickersConfig(BaseModel):
+    api: str = "/tickers"
+    window_seconds_for_redis: int = 60
+    max_requests_for_redis: int = 60
+    ttl: int = 60
+
+
 class EndpointConfig(BaseModel):
     login: LoginConfig = LoginConfig()
     register: RegisterConfig = RegisterConfig()
@@ -64,6 +85,26 @@ class RedisConfig(BaseModel):
 
 class TestRedisConfig(RedisConfig):
     pass
+
+
+class HttpClientConfig(BaseModel):
+    connect_timeout: float = 5.0
+    read_timeout: float = 3.0
+    write_timeout: float = 5.0
+    pool_timeout: float = 2.0
+    max_connections: int = 50
+    max_keepalive_connections: int = 20
+    keepalive_expiry: float = 30.0
+    max_attempts: int = 3
+    default_headers: dict | None = None
+
+
+class MarketConfig(BaseModel):
+    url: str = "https://www.okx.com/"
+    ttl_for_cache: int = 60
+
+    candles: CandlesConfig = CandlesConfig()
+    tickers: TickersConfig = TickersConfig()
 
 
 class Settings(BaseSettings):
@@ -82,6 +123,8 @@ class Settings(BaseSettings):
         url="postgresql+asyncpg://user:password@localhost:5433/trading_test"
     )
     test_redis: TestRedisConfig = TestRedisConfig(url="redis://localhost:6379/1")
+    http_client: HttpClientConfig = HttpClientConfig()
+    market: MarketConfig = MarketConfig()
 
 
 settings = Settings()

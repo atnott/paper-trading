@@ -8,9 +8,11 @@ from app.auth.routers import router as auth_router
 from app.core.config import settings
 from app.core.database import db_helper
 from app.core.exceptions import DomainError
+from app.core.http_client import AsyncHTTPClient
 from app.core.logging import setup_logging
 from app.core.redis import get_redis
 
+from .market.routers import router as market_router
 from .users.router import router as user_router
 
 setup_logging(settings.log_level)
@@ -20,9 +22,13 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     redis = get_redis()
+    app.state.http_client = AsyncHTTPClient(
+        max_attempts=settings.http_client.max_attempts,
+    )
 
     yield
 
+    await app.state.http_client.close()
     await db_helper.dispose()
     await redis.aclose()
 
@@ -30,6 +36,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(lifespan=lifespan)
 app.include_router(user_router, prefix="/api/v1")
 app.include_router(auth_router, prefix="/api/v1")
+app.include_router(market_router, prefix="/api/v1")
 
 
 @app.exception_handler(DomainError)

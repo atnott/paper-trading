@@ -2,9 +2,10 @@ from fastapi import APIRouter, Depends, status
 
 from app.auth.schemas import TokenSchema, UserAuthSchema
 from app.core import settings
+from app.core.dependencies import rate_limiter_factory
 from app.users.schemas import UserCreateSchema
 
-from .dependencies import AuthServiceDep, rate_limiter_factory
+from .dependencies import AuthServiceDep
 
 router = APIRouter(prefix="/auth")
 
