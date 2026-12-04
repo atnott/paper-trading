@@ -1,5 +1,7 @@
 from collections.abc import AsyncGenerator
 
+from app.core.exceptions import ExternalServiceError
+from app.market.dependencies import get_okx_client
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from redis.asyncio import Redis
@@ -17,6 +19,27 @@ from app.users.schemas import UserRole
 TEST_DB_URL = settings.test_db.url
 TEST_REDIS_URL = settings.test_redis.url
 
+class FakeOkxClient:
+    def __init__(self) -> None:
+        self.data: list[dict] = [
+            {"instId": "ETH-USDT", "last": "3000", "open24h": "2500", "volCcy24h": "500000"},
+            {"instId": "BTC-USDT", "last": "100000", "open24h": "90000", "volCcy24h": "1000000"},
+            {"instId": "BTC-EUR", "last": "95000", "open24h": "90000", "volCcy24h": "9999999"},
+        ]
+        self.fail: bool = False
+        self.calls: int = 0
+
+    async def get_spot_tickers(self) -> list[dict]:
+        self.calls += 1
+        if self.fail:
+            raise ExternalServiceError()
+        return self.data
+
+@pytest_asyncio.fixture
+async def okx_client() -> FakeOkxClient:
+    fake = FakeOkxClient()
+    app.dependency_overrides[get_okx_client] = lambda: fake
+    return fake
 
 @pytest_asyncio.fixture(scope="session")
 async def db_engine():
