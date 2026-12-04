@@ -31,3 +31,22 @@ class OkxClient:
             raise ExternalServiceError()
 
         return payload.get("data", [])
+
+    async def get_candles(self, symbol: str, bar: str = "1H", limit: int = 100) -> list[list[str]]:
+        url = f"{self._base_url}/api/v5/market/candles"
+        try:
+            response = await self._http_client.get(
+                url=url,
+                params={"instId": symbol, "bar": bar, "limit": limit},
+            )
+            response.raise_for_status()
+            payload = response.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            logger.error("Ошибка при запросе свечей к API OKX (%s): %s", url, exc)
+            raise ExternalServiceError()
+
+        if payload.get("code") != "0":
+            logger.error("OKX вернул бизнес-ошибку при запросе свечей: %s", payload)
+            raise ExternalServiceError()
+
+        return payload.get("data", [])

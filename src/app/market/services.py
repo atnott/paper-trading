@@ -5,9 +5,10 @@ from redis.asyncio import Redis
 
 from app.core import settings
 from app.market.client import OkxClient
-from app.market.schemas import TickerSchema
+from app.market.schemas import CandleSchema, TickerSchema
 
-adapter = TypeAdapter(list[TickerSchema])
+SPOT_ADAPTER = TypeAdapter(list[TickerSchema])
+CANDLES_ADAPTER = TypeAdapter(list[CandleSchema])
 
 
 class MarketService:
@@ -19,7 +20,7 @@ class MarketService:
         cache_key = f"market:top_tickers:{limit}"
         cached = await self._redis.get(cache_key)
         if cached:
-            result = adapter.validate_json(cached)
+            result = SPOT_ADAPTER.validate_json(cached)
             return result
 
         raw_tickers = await self._client.get_spot_tickers()
@@ -55,7 +56,41 @@ class MarketService:
         parsed.sort(key=lambda t: t.volume_24h_usdt, reverse=True)
         await self._redis.set(
             name=cache_key,
-            value=adapter.dump_json(parsed[:limit]),
+            value=SPOT_ADAPTER.dump_json(parsed[:limit]),
             ex=settings.market.ttl_for_cache,
         )
         return parsed[:limit]
+
+    async def get_candles(
+        self, symbol: str, bar: str = "1H", limit: int = 100
+    ) -> list[CandleSchema]:
+        normalized_symbol = symbol.upper()
+        cache_key = f"market:candles:{normalized_symbol}:{bar}:{limit}"
+
+        cached = await self._redis.get(cache_key)
+        if cached:
+            return CANDLES_ADAPTER.validate_json(cached)
+
+        raw_candles = await self._client.get_candles(symbol=normalized_symbol, bar=bar, limit=limit)
+        parsed: list[CandleSchema] = []
+
+        for item in reversed(raw_candles):
+            try:
+                parsed.append(
+                    CandleSchema(
+                        time=int(item[0]) // 1000,
+                        open=Decimal(item[1]),
+                        high=Decimal(item[2]),
+                        low=Decimal(item[3]),
+                        close=Decimal(item[4]),
+                    )
+                )
+            except (IndexError, ValueError, InvalidOperation):
+                continue
+
+        await self._redis.set(
+            name=cache_key,
+            value=CANDLES_ADAPTER.dump_json(parsed),
+            ex=settings.market.ttl_for_cache,
+        )
+        return parsed
