@@ -50,6 +50,27 @@ class RegisterConfig(LoginConfig):
     api: str = "/register"
 
 
+class CandlesConfig(BaseModel):
+    candle_ttl_by_bar: dict[str, int] = {
+        "1m": 5,
+        "5m": 10,
+        "15m": 15,
+        "1H": 30,
+        "4H": 60,
+        "1D": 120,
+    }
+    api: str = "/candles"
+    window_seconds_for_redis: int = 60
+    max_requests_for_redis: int = 60
+
+
+class TickersConfig(BaseModel):
+    api: str = "/tickers"
+    window_seconds_for_redis: int = 60
+    max_requests_for_redis: int = 60
+    ttl: int = 60
+
+
 class EndpointConfig(BaseModel):
     login: LoginConfig = LoginConfig()
     register: RegisterConfig = RegisterConfig()
@@ -80,7 +101,10 @@ class HttpClientConfig(BaseModel):
 
 class MarketConfig(BaseModel):
     url: str = "https://www.okx.com/"
-    ttl_for_cache: int = 15
+    ttl_for_cache: int = 60
+
+    candles: CandlesConfig = CandlesConfig()
+    tickers: TickersConfig = TickersConfig()
 
 
 class Settings(BaseSettings):
