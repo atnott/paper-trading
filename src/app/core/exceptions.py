@@ -47,3 +47,8 @@ class UserAlreadyExistsError(DomainError):
 class RateLimitError(DomainError):
     status_code = 429
     detail = "Превышен лимит запросов"
+
+
+class ExternalServiceError(DomainError):
+    status_code = 503
+    detail = "Сервис котировок временно недоступен"
