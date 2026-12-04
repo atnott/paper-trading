@@ -36,6 +36,15 @@ class FakeOkxClient:
             raise ExternalServiceError()
         return self.data
 
+    async def get_candles(self, symbol: str, bar: str = "1H", limit: int = 100) -> list[list[str]]:
+        self.calls += 1
+        if self.fail:
+            raise ExternalServiceError()
+        return [
+            ["1796047200000", "59173", "59587.4", "58689.7", "59102.8"],
+            ["1796043600000", "59607.7", "59736.5", "59118.1", "59173"],
+        ]
+
 
 @pytest_asyncio.fixture
 async def okx_client() -> FakeOkxClient:
