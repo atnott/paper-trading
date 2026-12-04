@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from app.core import db_helper, settings
 from app.core.models import BaseOrm
-from app.core.redis import RateLimiter, get_rate_limiter
+from app.core.redis import RateLimiter, get_rate_limiter, get_redis
 from app.core.security import auth_helper
 from app.main import app
 from app.users.models import UserOrm
@@ -64,6 +64,7 @@ async def client(db_engine, session_factory, test_redis: Redis):
 
     app.dependency_overrides[db_helper.session_getter] = override_session_getter
     app.dependency_overrides[get_rate_limiter] = override_get_rate_limiter
+    app.dependency_overrides[get_redis] = lambda: test_redis
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield client
