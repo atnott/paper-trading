@@ -80,7 +80,7 @@ class HttpClientConfig(BaseModel):
 
 class MarketConfig(BaseModel):
     url: str = "https://www.okx.com/"
-    ttl_for_cache: int = 5
+    ttl_for_cache: int = 15
 
 
 class Settings(BaseSettings):
