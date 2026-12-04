@@ -9,3 +9,11 @@ class TickerSchema(BaseModel):
     last_price: Decimal
     price_change_24h: Decimal
     volume_24h_usdt: Decimal
+
+
+class CandleSchema(BaseModel):
+    time: int
+    open: Decimal
+    high: Decimal
+    low: Decimal
+    close: Decimal
