@@ -76,4 +76,4 @@ jobs:
             docker-compose rm -sf migrate api nginx
             docker-compose up -d --build
             sleep 10
-            curl -fsS http://localhost/health
+            curl -fsS --resolve atnott.ru:443:127.0.0.1 https://atnott.ru/health
