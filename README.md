@@ -7,21 +7,24 @@
 **Текущая стадия:** готова инфраструктура и вертикальный срез авторизации
 (регистрация, JWT, роли, rate limiting, тесты, деплой). Домен в разработке
 
-**Демо:** http://45.15.146.72/ · [API docs](http://45.15.146.72/docs)
+**Демо:** https://atnott.ru · [API docs](https://atnott.ru/docs)
 
 ## Стек
 
 FastAPI · SQLAlchemy 2 (async) · PostgreSQL · Alembic · Redis · PyJWT (RS256) · bcrypt
-pytest · Docker Compose · nginx · GitHub Actions · uv · ruff
+pytest · Docker Compose · nginx · GitHub Actions · uv · ruff · certbot 
 
 ## Что реализовано
 
 - Регистрация и логин, JWT на RS256
 - Роли `user` / `admin`, защита ручек через зависимости
-- Rate limiting на Redis: sliding window, 5 запросов в минуту на IP для `/auth/login` и `/auth/register`
-- Защита от перебора
-- 14 интеграционных тестов, включая гонку параллельных регистраций
-- CI/CD на VPS по пушу в `main`
+- Rate limiting на Redis: sliding window, 5 запросов/мин на IP для `/auth/*`, отдельные лимиты для market-ручек
+- Защита от перебора: неотличимые ответы + прогон bcrypt против фиктивного хеша
+- Интеграция с OKX: общий httpx-клиент с раздельными таймаутами и ретраями tenacity
+- Кеш-aside на Redis с блокировкой на промах — параллельные запросы не идут в источник толпой
+- 17 интеграционных тестов на реальных PostgreSQL и Redis, включая гонку параллельных регистраций и проверку изоляции rate limit по IP
+- CI/CD на VPS по пушу в `main`, TLS от Let's Encrypt
+- Фронт: свечи Lightweight Charts, выбор таймфрейма, топ-тикеры, автообновление
 
 ## Быстрый старт
 
@@ -74,9 +77,10 @@ make test
 
 ```
 src/app/
-  core/      config, database, security, redis, exceptions, logging, models
+  core/      config, database, security, redis, http_client, exceptions, logging, models
   users/     models, schemas, repositories, services, router, dependencies
   auth/      routers, services, schemas, dependencies
+  market/    client, schemas, services, routers, dependencies
   main.py    сборка роутеров, обработчики ошибок, lifespan
 ```
 
@@ -93,6 +97,8 @@ src/app/
 | POST | `/api/v1/auth/login` | все, rate limit | логин |
 | GET | `/api/v1/users/me` | авторизован | текущий пользователь |
 | GET | `/api/v1/users` | admin | список пользователей |
+| GET | `/api/v1/market/tickers` | все, rate limit| топ USDT-пар по объёму |
+| GET | `/api/v1/market/candles` | все, rate limit| свечи: symbol, bar, limit|
 | GET | `/health` | все | liveness |
 
 Ошибки — единый контракт `{"detail": "..."}` с доменными статусами:
@@ -122,7 +128,5 @@ src/app/
 
 Чего пока нет:
 
-- Домен трейдинга не реализован — сейчас это сервис авторизации с инфраструктурой
 - Access-токен живёт 15 минут и хранится в `localStorage`; refresh-токенов и отзыва нет
-- Демо работает по HTTP: TLS появится вместе с доменом
 - Тесты строят схему из моделей (`create_all`); расхождение с миграциями ловит `alembic check` в CI, а не сами тесты
