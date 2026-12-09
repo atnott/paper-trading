@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Paper Trading</title>
-  <link rel="stylesheet" href="style.css?v=2" />
+  <link rel="stylesheet" href="style.css?v=3" />
   <script src="lightweight-charts.js"></script>
 </head>
 <body>
@@ -49,6 +49,12 @@
       <div id="tickers-list" class="tickers-list">
         <div class="loading">Загрузка котировок...</div>
       </div>
+
+      <div class="pagination-bar">
+        <button id="prev-page-btn" type="button" class="page-btn" disabled>&larr;</button>
+        <span id="pagination-info" class="pagination-info">—</span>
+        <button id="next-page-btn" type="button" class="page-btn" disabled>&rarr;</button>
+      </div>
     </aside>
   </main>
 
@@ -77,6 +83,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

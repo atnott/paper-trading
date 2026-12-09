@@ -1,9 +1,12 @@
 const API_BASE_URL = '/api/v1';
+const TICKERS_LIMIT = 10;
 
 let currentSymbol = 'BTC-USDT';
 let currentBar = '1H';
 let authMode = 'login';
 let tickersCache = [];
+let currentOffset = 0;
+let totalTickers = 0;
 
 const guestControls = document.getElementById('guest-controls');
 const userControls = document.getElementById('user-controls');
@@ -13,6 +16,10 @@ const modalTitle = document.getElementById('modal-title');
 const authSubmitBtn = document.getElementById('auth-submit-btn');
 const authForm = document.getElementById('auth-form');
 const errorBox = document.getElementById('error-box');
+
+const prevPageBtn = document.getElementById('prev-page-btn');
+const nextPageBtn = document.getElementById('next-page-btn');
+const paginationInfo = document.getElementById('pagination-info');
 
 const chartContainer = document.getElementById('chart-container');
 let chart = null;
@@ -47,8 +54,6 @@ if (window.LightweightCharts) {
     wickDownColor: '#ef4444',
   });
 }
-
-
 
 function showError(message) {
   if (!message) {
@@ -157,7 +162,6 @@ document.getElementById('logout-btn').addEventListener('click', () => {
   checkAuthStatus();
 });
 
-
 function formatPrice(val) {
   const num = Number(val);
   if (num >= 100) return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -165,19 +169,46 @@ function formatPrice(val) {
   return num.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 6 });
 }
 
-function updateActiveHeader() {
+async function updateActiveHeader() {
   document.getElementById('active-symbol').textContent = currentSymbol;
-  const ticker = tickersCache.find((t) => t.symbol === currentSymbol);
   const priceEl = document.getElementById('active-price');
   const changeEl = document.getElementById('active-change');
 
-  if (!ticker) return;
+  const ticker = tickersCache.find((t) => t.symbol === currentSymbol);
+  if (ticker) {
+    priceEl.textContent = `$${formatPrice(ticker.last_price)}`;
+    const change = Number(ticker.price_change_24h);
+    const sign = change >= 0 ? '+' : '';
+    changeEl.textContent = `${sign}${change.toFixed(2)}%`;
+    changeEl.className = `change-tag ${change >= 0 ? 'positive' : 'negative'}`;
+    return;
+  }
 
-  priceEl.textContent = `$${formatPrice(ticker.last_price)}`;
-  const change = Number(ticker.price_change_24h);
-  const sign = change >= 0 ? '+' : '';
-  changeEl.textContent = `${sign}${change.toFixed(2)}%`;
-  changeEl.className = `change-tag ${change >= 0 ? 'positive' : 'negative'}`;
+  try {
+    const resp = await fetch(`${API_BASE_URL}/market/price?symbol=${encodeURIComponent(currentSymbol)}`);
+    if (!resp.ok) return;
+    const price = await resp.json();
+    priceEl.textContent = `$${formatPrice(price)}`;
+    changeEl.textContent = '';
+    changeEl.className = 'change-tag';
+  } catch {
+  }
+}
+
+function updatePaginationControls() {
+  if (totalTickers === 0) {
+    paginationInfo.textContent = '0 из 0';
+    prevPageBtn.disabled = true;
+    nextPageBtn.disabled = true;
+    return;
+  }
+
+  const from = currentOffset + 1;
+  const to = Math.min(currentOffset + tickersCache.length, totalTickers);
+  paginationInfo.textContent = `${from}–${to} из ${totalTickers}`;
+
+  prevPageBtn.disabled = currentOffset === 0;
+  nextPageBtn.disabled = currentOffset + TICKERS_LIMIT >= totalTickers;
 }
 
 function renderTickers(tickers) {
@@ -216,14 +247,33 @@ function renderTickers(tickers) {
 
 async function loadTickers() {
   try {
-    const response = await fetch(`${API_BASE_URL}/market/tickers?limit=10`);
+    const response = await fetch(
+      `${API_BASE_URL}/market/tickers?limit=${TICKERS_LIMIT}&offset=${currentOffset}`
+    );
     if (!response.ok) return;
-    tickersCache = await response.json();
+
+    const page = await response.json();
+    tickersCache = page.items;
+    totalTickers = page.total;
+
     updateActiveHeader();
     renderTickers(tickersCache);
+    updatePaginationControls();
   } catch {
   }
 }
+
+prevPageBtn.addEventListener('click', () => {
+  if (currentOffset === 0) return;
+  currentOffset = Math.max(0, currentOffset - TICKERS_LIMIT);
+  loadTickers();
+});
+
+nextPageBtn.addEventListener('click', () => {
+  if (currentOffset + TICKERS_LIMIT >= totalTickers) return;
+  currentOffset += TICKERS_LIMIT;
+  loadTickers();
+});
 
 let candlesRequestId = 0;
 
@@ -274,7 +324,6 @@ async function loadCandles(fitContent = false) {
   }
 }
 
-
 document.getElementById('timeframe-buttons').addEventListener('click', (event) => {
   const btn = event.target.closest('button[data-bar]');
   if (!btn) return;
@@ -283,13 +332,12 @@ document.getElementById('timeframe-buttons').addEventListener('click', (event) =
   document.querySelectorAll('#timeframe-buttons button').forEach((b) => b.classList.remove('active'));
   btn.classList.add('active');
   loadCandles(true);
-});
-
-checkAuthStatus();
-loadTickers();
-loadCandles(true);
-
-setInterval(() => {
+  });
+  checkAuthStatus();
   loadTickers();
-  loadCandles(false);
-}, 15000);
+  loadCandles(true);
+  setInterval(() => {
+      loadTickers();
+      loadCandles(false);
+    }, 15000
+  );
