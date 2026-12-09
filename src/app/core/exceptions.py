@@ -52,3 +52,8 @@ class RateLimitError(DomainError):
 class ExternalServiceError(DomainError):
     status_code = 503
     detail = "Сервис котировок временно недоступен"
+
+
+class InvalidTradingPairError(DomainError):
+    status_code = 400
+    detail = "Торговая пара не найдена"

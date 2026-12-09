@@ -71,6 +71,10 @@ class TickersConfig(BaseModel):
     ttl: int = 60
 
 
+class PriceConfig(TickersConfig):
+    api: str = "/price"
+
+
 class EndpointConfig(BaseModel):
     login: LoginConfig = LoginConfig()
     register: RegisterConfig = RegisterConfig()
@@ -105,6 +109,9 @@ class MarketConfig(BaseModel):
 
     candles: CandlesConfig = CandlesConfig()
     tickers: TickersConfig = TickersConfig()
+    price: PriceConfig = PriceConfig()
+
+    excluded_base_currencies: set[str] = {"USDC", "FDUSD", "TUSD", "DAI", "USDP", "USDE", "PYUSD"}
 
 
 class Settings(BaseSettings):
