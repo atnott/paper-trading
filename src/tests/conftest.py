@@ -25,6 +25,8 @@ class FakeOkxClient:
         self.data: list[dict] = [
             {"instId": "ETH-USDT", "last": "3000", "open24h": "2500", "volCcy24h": "500000"},
             {"instId": "BTC-USDT", "last": "100000", "open24h": "90000", "volCcy24h": "1000000"},
+            {"instId": "SOL-USDT", "last": "200", "open24h": "180", "volCcy24h": "300000"},
+            {"instId": "USDC-USDT", "last": "1.0001", "open24h": "1.0", "volCcy24h": "9000000"},
             {"instId": "BTC-EUR", "last": "95000", "open24h": "90000", "volCcy24h": "9999999"},
         ]
         self.fail: bool = False

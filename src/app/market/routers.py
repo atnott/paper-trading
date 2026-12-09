@@ -1,3 +1,4 @@
+from decimal import Decimal
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
@@ -5,7 +6,7 @@ from fastapi import APIRouter, Depends, Query
 from app.core import settings
 from app.core.dependencies import rate_limiter_factory
 from app.market.dependencies import MarketServiceDep
-from app.market.schemas import CandleSchema, TickerSchema
+from app.market.schemas import CandleSchema, TickersPageSchema
 
 router = APIRouter(prefix="/market")
 
@@ -23,9 +24,14 @@ router = APIRouter(prefix="/market")
     ],
 )
 async def get_top_tickers(
-    market_service: MarketServiceDep, limit: int = Query(default=10, ge=1, le=50)
-) -> list[TickerSchema]:
-    return await market_service.get_top_tickers(limit=limit)
+    market_service: MarketServiceDep,
+    limit: int = Query(default=10, ge=1, le=50),
+    offset: int = Query(default=0, ge=0),
+) -> TickersPageSchema:
+    return await market_service.get_top_tickers(
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.get(
@@ -47,3 +53,22 @@ async def get_candles(
     limit: int = Query(default=100, ge=10, le=300),
 ) -> list[CandleSchema]:
     return await market_service.get_candles(symbol=symbol, bar=bar, limit=limit)
+
+
+@router.get(
+    "/price",
+    dependencies=[
+        Depends(
+            rate_limiter_factory(
+                endpoint=settings.market.price.api,
+                max_requests=settings.market.price.max_requests_for_redis,
+                window_seconds=settings.market.price.window_seconds_for_redis,
+            )
+        )
+    ],
+)
+async def get_current_price_for_symbol(
+    market_service: MarketServiceDep,
+    symbol: str = Query(min_length=3, max_length=20),
+) -> Decimal:
+    return await market_service.get_price(symbol=symbol)
