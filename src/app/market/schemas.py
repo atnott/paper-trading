@@ -17,3 +17,8 @@ class CandleSchema(BaseModel):
     high: Decimal
     low: Decimal
     close: Decimal
+
+
+class TickersPageSchema(BaseModel):
+    items: list[TickerSchema]
+    total: int
