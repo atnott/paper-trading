@@ -1,10 +1,13 @@
 from typing import Annotated
 
 from fastapi import Depends, Request
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import db_helper
 from app.core.exceptions import RateLimitError
 from app.core.redis import RateLimiter, get_rate_limiter
 
+SessionDep = Annotated[AsyncSession, Depends(db_helper.session_getter)]
 
 def rate_limiter_factory(
     endpoint: str,
