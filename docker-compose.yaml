@@ -80,6 +80,7 @@ services:
       - '8000'
     volumes:
       - ./src/app:/app/app
+      - ./src/alembic:/app/alembic
       - ./src/app/certs:/run/secrets:ro
     environment:
       DB__URL: ${DB__URL}
