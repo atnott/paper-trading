@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Paper Trading</title>
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=5" />
   <script src="lightweight-charts.js"></script>
 </head>
 <body>
@@ -22,7 +22,73 @@
     </div>
   </header>
 
-  <main class="terminal">
+  <main class="workspace">
+    <!-- Портфель -->
+    <section id="account-panel" class="account-panel">
+      <div class="panel-header">
+        <div class="panel-heading">
+          <h2 class="panel-title">Портфель</h2>
+          <p id="portfolio-updated" class="panel-sub">Войдите, чтобы увидеть балансы</p>
+        </div>
+        <button id="refresh-portfolio-btn" type="button" class="btn-secondary btn-small" disabled>
+          Обновить
+        </button>
+      </div>
+
+      <div id="portfolio-guest" class="guest-gate">
+        <p>Войдите в аккаунт, чтобы отслеживать балансы, стоимость портфеля и нереализованный PnL.</p>
+        <button id="portfolio-login-btn" type="button" class="btn-primary">Войти</button>
+      </div>
+
+      <div id="portfolio-content" class="hidden">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">Стоимость портфеля</span>
+            <span id="stat-total" class="stat-value">—</span>
+            <span id="stat-total-sub" class="stat-sub">—</span>
+          </div>
+
+          <div class="stat-card">
+            <span class="stat-label">Свободный USDT</span>
+            <span id="stat-usdt" class="stat-value">—</span>
+            <span class="stat-sub">Доступно для покупки</span>
+          </div>
+
+          <div class="stat-card">
+            <span class="stat-label">В активах</span>
+            <span id="stat-assets" class="stat-value">—</span>
+            <span id="stat-assets-sub" class="stat-sub">—</span>
+          </div>
+
+          <div class="stat-card">
+            <span class="stat-label">Нереализованный PnL</span>
+            <span id="stat-upnl" class="stat-value">—</span>
+            <span id="stat-upnl-sub" class="stat-sub">По средней цене входа</span>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table balances-table">
+            <thead>
+              <tr>
+                <th>Актив</th>
+                <th class="num">Количество</th>
+                <th class="num">Цена</th>
+                <th class="num">Стоимость</th>
+                <th class="num">Ср. вход</th>
+                <th class="num">uPnL</th>
+                <th class="num">Доля</th>
+              </tr>
+            </thead>
+            <tbody id="balances-body"></tbody>
+          </table>
+        </div>
+
+        <div id="balances-note" class="table-note hidden"></div>
+      </div>
+    </section>
+
+    <!-- График -->
     <section class="chart-panel">
       <div class="chart-header">
         <div class="pair-info">
@@ -44,45 +110,195 @@
       <div id="chart-container" class="chart-box"></div>
     </section>
 
-    <aside class="markets-panel">
-      <div class="panel-title">Топ монет (USDT)</div>
-      <div id="tickers-list" class="tickers-list">
-        <div class="loading">Загрузка котировок...</div>
+    <!-- Правая колонка -->
+    <aside class="side-column">
+      <section class="markets-panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Топ монет (USDT)</h2>
+        </div>
+
+        <div id="tickers-list" class="tickers-list">
+          <div class="loading">Загрузка котировок...</div>
+        </div>
+
+        <div class="pagination-bar">
+          <button id="prev-page-btn" type="button" class="page-btn" disabled>&larr;</button>
+          <span id="pagination-info" class="pagination-info">—</span>
+          <button id="next-page-btn" type="button" class="page-btn" disabled>&rarr;</button>
+        </div>
+      </section>
+
+      <section id="order-panel" class="order-panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Новая сделка</h2>
+          <span class="market-pill">Market</span>
+        </div>
+
+        <div class="order-body">
+          <div id="order-login-gate" class="guest-gate compact">
+            <p>Войдите, чтобы покупать и продавать по рыночной цене.</p>
+            <button id="order-login-btn" type="button" class="btn-primary full-width">Войти</button>
+          </div>
+
+          <form id="order-form" class="hidden" novalidate>
+            <div class="side-tabs" role="tablist" aria-label="Сторона сделки">
+              <button type="button" class="side-tab buy active" data-side="buy" role="tab" aria-selected="true">
+                Купить
+              </button>
+              <button type="button" class="side-tab sell" data-side="sell" role="tab" aria-selected="false">
+                Продать
+              </button>
+            </div>
+
+            <div class="field">
+              <label for="order-symbol">Торговая пара</label>
+              <select id="order-symbol"></select>
+            </div>
+
+            <div class="field">
+              <label for="order-amount">Сумма сделки (USDT)</label>
+              <div class="input-wrap">
+                <input
+                  id="order-amount"
+                  type="number"
+                  inputmode="decimal"
+                  min="1"
+                  step="any"
+                  placeholder="100"
+                  autocomplete="off"
+                />
+                <span class="input-suffix">USDT</span>
+              </div>
+            </div>
+
+            <div class="quick-amounts">
+              <button type="button" data-percent="25">25%</button>
+              <button type="button" data-percent="50">50%</button>
+              <button type="button" data-percent="75">75%</button>
+              <button type="button" data-percent="100">100%</button>
+            </div>
+
+            <div class="order-summary">
+              <div class="summary-row">
+                <span>Рыночная цена</span>
+                <strong id="order-price">—</strong>
+              </div>
+              <div class="summary-row">
+                <span>Примерное количество</span>
+                <strong id="order-quantity">—</strong>
+              </div>
+              <div class="summary-row">
+                <span>Доступно</span>
+                <strong id="order-available">—</strong>
+              </div>
+            </div>
+
+            <p class="form-hint">
+              Сумма указывается в USDT. Количество рассчитывается по текущей рыночной цене.
+            </p>
+
+            <div id="order-error" class="error hidden"></div>
+
+            <button id="order-submit" type="submit" class="btn-primary full-width">
+              Купить BTC-USDT
+            </button>
+          </form>
+        </div>
+      </section>
+    </aside>
+
+    <!-- История ордеров -->
+    <section class="orders-panel">
+      <div class="panel-header">
+        <div class="panel-heading">
+          <h2 class="panel-title">История ордеров</h2>
+          <span id="orders-updated" class="panel-sub"></span>
+        </div>
+
+        <div class="panel-actions">
+          <span id="orders-pnl-summary" class="pnl-summary hidden">—</span>
+          <button id="refresh-orders-btn" type="button" class="btn-secondary btn-small" disabled>
+            Обновить
+          </button>
+        </div>
       </div>
 
-      <div class="pagination-bar">
-        <button id="prev-page-btn" type="button" class="page-btn" disabled>&larr;</button>
-        <span id="pagination-info" class="pagination-info">—</span>
-        <button id="next-page-btn" type="button" class="page-btn" disabled>&rarr;</button>
+      <div id="orders-guest" class="guest-gate">
+        <p>Войдите в аккаунт, чтобы просматривать историю сделок и реализованный PnL.</p>
+        <button id="orders-login-btn" type="button" class="btn-primary">Войти</button>
       </div>
-    </aside>
+
+      <div id="orders-content" class="hidden">
+        <div class="table-wrap">
+          <table class="data-table orders-table">
+            <thead>
+              <tr>
+                <th>Время</th>
+                <th>Пара</th>
+                <th>Сторона</th>
+                <th>Тип</th>
+                <th>Статус</th>
+                <th class="num">Количество</th>
+                <th class="num">Цена</th>
+                <th class="num">Сумма</th>
+                <th class="num">PnL</th>
+              </tr>
+            </thead>
+            <tbody id="orders-body"></tbody>
+          </table>
+        </div>
+
+        <div class="pagination-bar">
+          <button id="orders-prev-btn" type="button" class="page-btn" disabled>&larr;</button>
+          <span id="orders-pagination-info" class="pagination-info">—</span>
+          <button id="orders-next-btn" type="button" class="page-btn" disabled>&rarr;</button>
+        </div>
+      </div>
+    </section>
   </main>
 
+  <!-- Модальное окно авторизации -->
   <div id="auth-modal" class="modal hidden">
     <div class="modal-card">
       <div class="modal-header">
         <h3 id="modal-title">Вход в аккаунт</h3>
-        <button id="close-modal-btn" type="button" class="close-btn">&times;</button>
+        <button id="close-modal-btn" type="button" class="close-btn" aria-label="Закрыть">&times;</button>
       </div>
 
       <form id="auth-form">
         <div class="field">
           <label for="email">Email</label>
-          <input id="email" type="email" placeholder="trader@example.com" required />
+          <input
+            id="email"
+            type="email"
+            placeholder="trader@example.com"
+            autocomplete="email"
+            required
+          />
         </div>
 
         <div class="field">
           <label for="password">Пароль</label>
-          <input id="password" type="password" minlength="8" maxlength="72" placeholder="Минимум 8 символов" required />
+          <input
+            id="password"
+            type="password"
+            minlength="8"
+            maxlength="72"
+            placeholder="Минимум 8 символов"
+            autocomplete="current-password"
+            required
+          />
         </div>
 
         <button id="auth-submit-btn" type="submit" class="btn-primary full-width">Войти</button>
       </form>
 
-      <div id="error-box" class="error hidden"></div>
+      <div id="error-box" class="error hidden" role="alert" aria-live="polite"></div>
     </div>
   </div>
 
-  <script src="app.js?v=4"></script>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="app.js?v=6"></script>
 </body>
 </html>
