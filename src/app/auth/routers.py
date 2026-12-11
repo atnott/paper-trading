@@ -7,7 +7,7 @@ from app.users.schemas import UserCreateSchema
 
 from .dependencies import AuthServiceDep
 
-router = APIRouter(prefix="/auth")
+router = APIRouter(prefix="/auth", tags=["Auth"])
 
 
 @router.post(
