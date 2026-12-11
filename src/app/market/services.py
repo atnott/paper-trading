@@ -24,7 +24,6 @@ class MarketService:
         excluded = settings.market.excluded_base_currencies
         return [ticker for ticker in tickers if ticker.base_currency not in excluded]
 
-
     async def _get_all_tickers(self) -> list[TickerSchema]:
         cached = await self._redis.get(self.TICKERS_CACHE_KEY)
         if cached:

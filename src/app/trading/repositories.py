@@ -56,8 +56,7 @@ class TradingRepository:
             select(BalanceOrm)
             .where(
                 BalanceOrm.user_id == user_id,
-                or_(BalanceOrm.currency == "USDT",
-                BalanceOrm.amount > 0),
+                or_(BalanceOrm.currency == "USDT", BalanceOrm.amount > 0),
             )
             .order_by(BalanceOrm.currency)
         )

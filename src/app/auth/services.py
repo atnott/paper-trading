@@ -16,7 +16,7 @@ DUMMY_HASH = "$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW"
 
 class AuthService:
     def __init__(
-        self, 
+        self,
         user_service: UserService,
         trading_service: TradingService,
     ):

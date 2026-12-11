@@ -9,6 +9,7 @@ from app.core.redis import RateLimiter, get_rate_limiter
 
 SessionDep = Annotated[AsyncSession, Depends(db_helper.session_getter)]
 
+
 def rate_limiter_factory(
     endpoint: str,
     max_requests: int,

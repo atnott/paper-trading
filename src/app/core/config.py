@@ -114,9 +114,11 @@ class MarketConfig(BaseModel):
 
     excluded_base_currencies: set[str] = {"USDC", "FDUSD", "TUSD", "DAI", "USDP", "USDE", "PYUSD"}
 
+
 class InitialConfig(BaseModel):
-    currency: str = 'USDT'
-    amount: Decimal = Decimal("10000")
+    currency: str = "USDT"
+    amount: Decimal = Decimal(10000)
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
