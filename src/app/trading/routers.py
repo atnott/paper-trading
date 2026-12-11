@@ -2,7 +2,12 @@ from fastapi import APIRouter, Query, status
 
 from app.auth.dependencies import CurrentUserDep
 from app.trading.dependencies import TradingServiceDep
-from app.trading.schemas import BalanceReadSchema, OrderCreateSchema, OrderReadSchema
+from app.trading.schemas import (
+    BalanceReadSchema,
+    OrderCreateSchema,
+    OrderReadSchema,
+    OrdersPageSchema,
+)
 
 router = APIRouter(prefix="/trading", tags=["Trading"])
 
@@ -25,7 +30,7 @@ async def get_orders(
     trading_service: TradingServiceDep,
     limit: int = Query(default=10, ge=1, le=50),
     offset: int = Query(default=0, ge=0),
-) -> tuple[list[OrderReadSchema], int]:
+) -> OrdersPageSchema:
     return await trading_service.get_orders(
         user_id=current_user.id,
         limit=limit,

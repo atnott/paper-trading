@@ -10,7 +10,7 @@ from app.core.exceptions import (
 from app.market.services import MarketService
 from app.trading.models import BalanceOrm, OrderOrm, OrderSide, OrderStatus, OrderType
 from app.trading.repositories import TradingRepository
-from app.trading.schemas import OrderCreateSchema
+from app.trading.schemas import OrderCreateSchema, OrdersPageSchema
 
 QUANTIZE_8 = Decimal("0.00000001")
 MIN_ORDER_USDT = Decimal(1)
@@ -104,11 +104,14 @@ class TradingService:
     async def get_balances(self, user_id: UUID) -> list[BalanceOrm]:
         return await self.repo.get_user_balances(user_id=user_id)
 
-    async def get_orders(
-        self, user_id: UUID, limit: int, offset: int
-    ) -> tuple[list[OrderOrm], int]:
-        return await self.repo.get_user_orders(
+    async def get_orders(self, user_id: UUID, limit: int, offset: int) -> OrdersPageSchema:
+        result = await self.repo.get_user_orders(
             user_id=user_id,
             limit=limit,
             offset=offset,
+        )
+        orders, total = result
+        return OrdersPageSchema(
+            items=orders,
+            total=total,
         )
