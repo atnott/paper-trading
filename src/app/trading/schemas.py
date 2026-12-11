@@ -35,3 +35,8 @@ class BalanceReadSchema(BaseModel):
     amount: Decimal
     avg_entry_price: Decimal
     updated_at: datetime
+
+
+class OrdersPageSchema(BaseModel):
+    items: list[OrderReadSchema]
+    total: int
