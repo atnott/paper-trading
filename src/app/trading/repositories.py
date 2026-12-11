@@ -40,7 +40,7 @@ class TradingRepository:
 
     async def create_balance(
         self, user_id: UUID, currency: str, amount: Decimal, avg_entry_price: Decimal = Decimal(0)
-    ):
+    ) -> BalanceOrm:
         balance = BalanceOrm(
             user_id=user_id,
             currency=currency,
