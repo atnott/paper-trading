@@ -100,3 +100,15 @@ class TradingService:
             total_usdt=total_usdt,
             realized_pnl=realized_pnl,
         )
+
+    async def get_balances(self, user_id: UUID) -> list[BalanceOrm]:
+        return await self.repo.get_user_balances(user_id=user_id)
+
+    async def get_orders(
+        self, user_id: UUID, limit: int, offset: int
+    ) -> tuple[list[OrderOrm], int]:
+        return await self.repo.get_user_orders(
+            user_id=user_id,
+            limit=limit,
+            offset=offset,
+        )
