@@ -24,21 +24,6 @@ class MarketService:
         excluded = settings.market.excluded_base_currencies
         return [ticker for ticker in tickers if ticker.base_currency not in excluded]
 
-    async def response_ticker_from_cache(
-        self,
-        cache_key: str,
-        limit: int = 10,
-        offset: int = 0,
-    ) -> TickersPageSchema | None:
-        cached = await self._redis.get(cache_key)
-        if cached:
-            all_tickers = SPOT_ADAPTER.validate_json(cached)
-            return TickersPageSchema(
-                items=all_tickers[offset : offset + limit],
-                total=len(all_tickers),
-            )
-        return None
-
     async def _get_all_tickers(self) -> list[TickerSchema]:
         cached = await self._redis.get(self.TICKERS_CACHE_KEY)
         if cached:

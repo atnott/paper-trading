@@ -1,5 +1,6 @@
 import asyncio
 from datetime import timedelta
+from decimal import Decimal
 
 from httpx import AsyncClient
 from redis.asyncio import Redis
@@ -14,6 +15,7 @@ from app.users.models import UserOrm
 REGISTER_URL = "/api/v1/auth/register"
 LOGIN_URL = "/api/v1/auth/login"
 ME_URL = "/api/v1/users/me"
+BALANCES_URL = "/api/v1/trading/balances"
 
 
 async def test_register_success(client: AsyncClient):
@@ -28,6 +30,16 @@ async def test_register_success(client: AsyncClient):
     data = response.json()
     assert "access_token" in data
     assert data["token_type"].lower() == "bearer"
+
+    balance_response = await client.get(
+        BALANCES_URL,
+        headers={"Authorization": f"Bearer {data['access_token']}"},
+    )
+    assert balance_response.status_code == 200
+    balances = balance_response.json()
+    assert len(balances) == 1
+    assert balances[0]["currency"] == "USDT"
+    assert Decimal(balances[0]["amount"]) == settings.initial_user_balance.amount
 
 
 async def test_register_duplicate_email(client: AsyncClient):

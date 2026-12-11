@@ -1,14 +1,11 @@
 from typing import Annotated
 
 from fastapi import Depends
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.database import db_helper
+from app.core.dependencies import SessionDep
 
 from .repositories import UserRepository
 from .services import UserService
-
-SessionDep = Annotated[AsyncSession, Depends(db_helper.session_getter)]
 
 
 def get_user_repository(

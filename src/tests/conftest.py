@@ -6,6 +6,7 @@ from redis.asyncio import Redis
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+from app.all_models import BalanceOrm
 from app.core import db_helper, settings
 from app.core.exceptions import ExternalServiceError
 from app.core.models import BaseOrm
@@ -48,7 +49,7 @@ class FakeOkxClient:
         ]
 
 
-@pytest_asyncio.fixture
+@pytest_asyncio.fixture(autouse=True)
 async def okx_client() -> FakeOkxClient:
     fake = FakeOkxClient()
     app.dependency_overrides[get_okx_client] = lambda: fake
@@ -121,6 +122,7 @@ async def create_user(db_session: AsyncSession):
         password: str = "password123",
         role: UserRole = UserRole.user,
         is_active: bool = True,
+        with_wallet: bool = True,
     ):
         hashed_pwd = await auth_helper.hash_password(password)
         user = UserOrm(
@@ -131,6 +133,16 @@ async def create_user(db_session: AsyncSession):
         )
 
         db_session.add(user)
+        await db_session.flush()
+
+        if with_wallet:
+            balance = BalanceOrm(
+                user_id=user.id,
+                currency=settings.initial_user_balance.currency,
+                amount=settings.initial_user_balance.amount,
+            )
+            db_session.add(balance)
+
         await db_session.commit()
 
         token = auth_helper.encode_jwt({"sub": str(user.id), "type": "access"})

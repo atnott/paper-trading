@@ -13,6 +13,7 @@ from app.core.logging import setup_logging
 from app.core.redis import get_redis
 
 from .market.routers import router as market_router
+from .trading.routers import router as trading_router
 from .users.router import router as user_router
 
 setup_logging(settings.log_level)
@@ -37,6 +38,7 @@ app = FastAPI(lifespan=lifespan)
 app.include_router(user_router, prefix="/api/v1")
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(market_router, prefix="/api/v1")
+app.include_router(trading_router, prefix="/api/v1")
 
 
 @app.exception_handler(DomainError)

@@ -8,7 +8,7 @@ from app.core.dependencies import rate_limiter_factory
 from app.market.dependencies import MarketServiceDep
 from app.market.schemas import CandleSchema, TickersPageSchema
 
-router = APIRouter(prefix="/market")
+router = APIRouter(prefix="/market", tags=["Market"])
 
 
 @router.get(

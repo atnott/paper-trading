@@ -7,7 +7,7 @@ from app.users.schemas import UserCreateSchema
 
 from .dependencies import AuthServiceDep
 
-router = APIRouter(prefix="/auth")
+router = APIRouter(prefix="/auth", tags=["Auth"])
 
 
 @router.post(
@@ -28,7 +28,7 @@ async def create_user(
     auth_service: AuthServiceDep,
     user_data: UserCreateSchema,
 ) -> TokenSchema:
-    return await auth_service.register_user(user_data)
+    return await auth_service.register_user(user=user_data)
 
 
 @router.post(

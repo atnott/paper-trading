@@ -5,7 +5,7 @@ from app.auth.dependencies import AdminUserDep, CurrentUserDep
 from .dependencies import UserServiceDep
 from .schemas import UserReadSchema
 
-router = APIRouter(prefix="/users")
+router = APIRouter(prefix="/users", tags=["Users"])
 
 
 @router.get("", response_model=list[UserReadSchema])

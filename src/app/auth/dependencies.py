@@ -12,6 +12,7 @@ from app.core.exceptions import (
     UserInactiveError,
 )
 from app.core.security import auth_helper
+from app.trading.dependencies import TradingServiceDep
 from app.users.dependencies import UserServiceDep
 from app.users.models import UserRole
 from app.users.schemas import UserReadSchema
@@ -21,8 +22,9 @@ logger = logging.getLogger(__name__)
 
 def get_auth_service(
     user_service: UserServiceDep,
+    trading_service: TradingServiceDep,
 ) -> AuthService:
-    return AuthService(user_service=user_service)
+    return AuthService(user_service=user_service, trading_service=trading_service)
 
 
 AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]

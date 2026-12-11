@@ -2,6 +2,7 @@ import logging
 
 from app.core.exceptions import UnauthedUserError, UserInactiveError
 from app.core.security import auth_helper
+from app.trading.services import TradingService
 from app.users.models import UserOrm
 from app.users.schemas import UserCreateSchema
 from app.users.services import UserService
@@ -14,8 +15,13 @@ DUMMY_HASH = "$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW"
 
 
 class AuthService:
-    def __init__(self, user_service: UserService):
+    def __init__(
+        self,
+        user_service: UserService,
+        trading_service: TradingService,
+    ):
         self.user_service = user_service
+        self.trading_service = trading_service
 
     def _create_token_for_user(self, user: UserOrm) -> TokenSchema:
         jwt_payload = {"sub": str(user.id), "type": "access"}
@@ -30,6 +36,8 @@ class AuthService:
             email=user.email,
             hashed_password=hashed_password,
         )
+
+        await self.trading_service.init_wallet(user_id=created_user.id)
 
         logger.info(
             "Зарегистрирован новый пользователь: %s (id=%s)", created_user.email, created_user.id
