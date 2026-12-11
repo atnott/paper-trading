@@ -57,3 +57,13 @@ class ExternalServiceError(DomainError):
 class InvalidTradingPairError(DomainError):
     status_code = 400
     detail = "Торговая пара не найдена"
+
+
+class InsufficientFundsError(DomainError):
+    status_code = 400
+    detail = "Недостаточно средств на балансе"
+
+
+class InvalidOrderAmountError(DomainError):
+    status_code = 400
+    detail = "Сумма или количество сделки слишком малы"

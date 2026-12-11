@@ -1,3 +1,4 @@
+from decimal import Decimal
 from pathlib import Path
 
 from pydantic import BaseModel, PostgresDsn, RedisDsn
@@ -113,6 +114,9 @@ class MarketConfig(BaseModel):
 
     excluded_base_currencies: set[str] = {"USDC", "FDUSD", "TUSD", "DAI", "USDP", "USDE", "PYUSD"}
 
+class InitialConfig(BaseModel):
+    currency: str = 'USDT'
+    amount: Decimal = Decimal("10000")
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
@@ -132,6 +136,7 @@ class Settings(BaseSettings):
     test_redis: TestRedisConfig = TestRedisConfig(url="redis://localhost:6379/1")
     http_client: HttpClientConfig = HttpClientConfig()
     market: MarketConfig = MarketConfig()
+    initial_user_balance: InitialConfig = InitialConfig()
 
 
 settings = Settings()
