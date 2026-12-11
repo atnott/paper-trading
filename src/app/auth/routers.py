@@ -28,7 +28,7 @@ async def create_user(
     auth_service: AuthServiceDep,
     user_data: UserCreateSchema,
 ) -> TokenSchema:
-    return await auth_service.register_user(user_data)
+    return await auth_service.register_user(user=user_data)
 
 
 @router.post(
